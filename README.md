@@ -1,3 +1,38 @@
 # PX Pro
 
 The _PX Pro_ is an 8-bit inspired game console, based on the [Papilio Pro](https://www.seeedstudio.com/Papilio-Pro-p-1301.html?srsltid=AfmBOopjvMliKlYghsTus5hxIv_SAKLbXbddXVaZuE8zFv_kOV5bLckM) FPGA development board. This project has no affiliation with [Seeed Studio](https://www.seeedstudio.com), the original creators of the development board.
+
+## Project Goals
+
+- The aim of this project is to implement a simple computer architecture, capable of operating as a game console, or running a simple operating system (DOS-like).
+- The system should be modelled on an existing CPU architecture, such as the 6502, to keep things a bit simpler. Graphics should be based on a sprite engine, such as a heavily simplified PPU from the NES.
+
+## FPGA
+
+The Papilio Pro features a [Xilinx Spartan 6 LX FPGA](https://docs.amd.com/v/u/en-US/ds160), which is quite capable of simple bitmap and sprite-based graphics, audio output, and handling input from multiple controllers.
+
+The development board allows expansion via 48 I/O pins:
+
+![Papilio Pro](./papilio-pro.jpg)
+
+Key capabilities:
+
+- Dual Channel FTDI FT2232 USB 2.0 Full Speed Interface
+- 8MB SDRAM (Requires an SDRAM controller IP block)
+- 8MB SPI Flash (Stores FPGA bitstream and other data)
+
+For the **Spartan-6 LX9 (XC6SLX9)** specifically:
+
+- Logic cells: 9,152
+- Slices: 1,430 slices total
+- LUTs / FFs: 5,720 LUTs and 11,440 flip-flops (4 LUT + 8 FF per slice)
+
+## I/O
+
+The current prototype makes use of the Papilio Arcade MegaWing, which provides a range of I/O ports:
+
+![Arcade MegaWing](./arcade-megawing.jpg)
+
+The MegaWing connects directly to the Papilio Pro via GPIO pins, and provides two SEGA-style controller ports, two PS/2 ports and a 3.5 audio jack.
+
+The MegaWing also supports 12-bit VGA (4096 colours), and the Spartan 6 LX is quite capable of generating a 640x480 video signal. In practice, the output of would be upscaled from 320x240.
