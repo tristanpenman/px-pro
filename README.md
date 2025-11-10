@@ -23,9 +23,10 @@ Key capabilities:
 
 For the **Spartan-6 LX9 (XC6SLX9)** specifically:
 
-- Logic cells: 9,152
-- Slices: 1,430 slices total
-- LUTs / FFs: 5,720 LUTs and 11,440 flip-flops (4 LUT + 8 FF per slice)
+- **Logic cells**: 9,152
+- **Slices**: 1,430 slices total
+- **LUTs / FFs**: 5,720 LUTs and 11,440 flip-flops (4 LUT + 8 FF per slice)
+- **Block RAM**: 32 × 18 Kb BRAM = 576 Kb total (each 18 Kb can be split into 2 × 9 Kb)
 
 ## I/O
 
@@ -36,3 +37,10 @@ The current prototype makes use of the Papilio Arcade MegaWing, which provides a
 The MegaWing connects directly to the Papilio Pro via GPIO pins, and provides two SEGA-style controller ports, two PS/2 ports and a 3.5 audio jack.
 
 The MegaWing also supports 12-bit VGA (4096 colours), and the Spartan 6 LX is quite capable of generating a 640x480 video signal. In practice, the output of would be upscaled from 320x240.
+
+## Planning
+
+I'm starting to write up my initial research here:
+
+* [cpu.md](docs/cpu.md)
+* [ppu.md](docs/ppu.md)
