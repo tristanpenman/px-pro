@@ -36,7 +36,7 @@ The current prototype makes use of the Papilio Arcade MegaWing, which provides a
 
 The MegaWing connects directly to the Papilio Pro via GPIO pins, and provides two SEGA-style controller ports, two PS/2 ports and a 3.5 audio jack.
 
-The MegaWing also supports 12-bit VGA (4096 colours), and the Spartan 6 LX is quite capable of generating a 640x480 video signal. In practice, the output of would be upscaled from 320x240.
+The MegaWing also supports 12-bit VGA (4096 colours), and the Spartan 6 LX is [quite capable](https://github.com/tristanpenman/fpga-basics) of generating a 640x480 video signal. In practice, the output of would be upscaled from 320x240.
 
 ## Planning
 

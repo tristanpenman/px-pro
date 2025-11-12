@@ -1,5 +1,11 @@
 # PPU
 
+What is the purpose of the PPU? It allows for the fast composition of multiple graphical elements (e.g. sprites), based on pixel data stored in main memory, and controlled using configuration that is stored either in memory, or in registers.
+
+Avoids the need for full framebuffers by using line-based buffering.
+
+## Memory
+
 BRAM calculations:
 
 * 32 × 18 Kb BRAMs
