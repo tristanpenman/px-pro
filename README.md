@@ -45,3 +45,65 @@ I'm starting to write up my initial research here:
 * [CPU](docs/cpu.md)
 * [PPU](docs/ppu.md)
 * [Storage](doc/storage.md)
+
+## Project Structure
+
+My current proposed project structure is:
+
+```
+px-pro/
+├─ docs/
+│  ├─ cpu.md
+│  ├─ emulation.md
+│  └─ ...
+├─ emulator/
+│  ├─ include/
+│  ├─ src/
+│  ├─ third_party/
+│  ├─ CMakeLists.txt
+│  └─ tools/
+├─ roms/
+│  ├─ bios/
+│  │  ├─ bios.asm
+│  │  ├─ bios.bin
+│  │  └─ bios.coe                 # BRAM for ISE
+│  └─ samples/
+│     └─ hello/                   # minimal PRG/CHR
+│        ├─ src/
+│        │  ├─ main.asm           # Assembly for hello world example
+│        │  └─ crt0.asm
+│        └─ build.sh
+├─ rtl/                           # VHDL sources for Xilinx ISE
+│  ├─ bus/
+│  │  ├─ bus_arbiter.vhd
+│  │  ├─ bus_decode.vhd
+│  │  └─ bus_mmu.vhd
+│  ├─ cpu/
+│  │  ├─ cpu_6502_core.vhd        # Main CPU core
+│  │  ├─ cpu_decode.vhd           # Optional supporting files
+│  │  ├─ cpu_execute.vhd
+│  │  └─ cpu_regs.vhd
+│  ├─ mem/
+│  │  ├─ bios_rom.vhd             # Block RAM initialised with BIOS code
+│  │  ├─ wram.vhd
+│  │  ├─ vram.vhd
+│  │  └─ sram.vhd
+│  ├─ ppu/
+│  │  ├─ ppu_core.vhd
+│  │  ├─ ppu_bg_pipeline.vhd
+│  │  └─ ppu_sprite_pipeline.vhd
+│  ├─ project/                    # ISE project files
+│  │  ├─ px_pro.xise
+│  │  └─ px_pro.prj
+│  ├─ tb/                         # Testbench code
+│  │  ├─ tb_cpu.vhd
+│  │  └─ tb_ppu.vhd
+│  └─ top/                        # Board-specific configuration
+│     ├─ papilio_pro/
+│     │  └─ papilio_pro.ucf
+│     └─ ...
+├─ PLAN.md
+└─ README.md
+```
+
+This might change. I'm dumping this here to keep me sane while the project initially takes shape.
