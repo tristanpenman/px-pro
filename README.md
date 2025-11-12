@@ -42,5 +42,6 @@ The MegaWing also supports 12-bit VGA (4096 colours), and the Spartan 6 LX is [q
 
 I'm starting to write up my initial research here:
 
-* [cpu.md](docs/cpu.md)
-* [ppu.md](docs/ppu.md)
+* [CPU](docs/cpu.md)
+* [PPU](docs/ppu.md)
+* [Storage](doc/storage.md)
