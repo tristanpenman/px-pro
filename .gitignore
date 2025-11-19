@@ -83,3 +83,6 @@ _xmsgs/
 
 # gcc output
 a.out
+
+# CMake
+build
