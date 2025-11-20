@@ -6,9 +6,9 @@ entity px_pro is
     clk   : in std_logic;
     HSYNC : out std_logic;
     VSYNC : out std_logic;
-    Red   : out std_logic_vector(2 downto 0);
-    Green : out std_logic_vector(2 downto 0);
-    Blue  : out std_logic_vector(2 downto 1)
+    Red   : out std_logic_vector(3 downto 0);
+    Green : out std_logic_vector(3 downto 0);
+    Blue  : out std_logic_vector(3 downto 0)
   );
 end px_pro;
 

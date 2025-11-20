@@ -7,9 +7,9 @@ entity ppu_vga is
     clk   : in  std_logic;
     hsync : out std_logic;
     vsync : out std_logic;
-    red   : out std_logic_vector(2 downto 0);
-    green : out std_logic_vector(2 downto 0);
-    blue  : out std_logic_vector(2 downto 1)
+    red   : out std_logic_vector(3 downto 0);
+    green : out std_logic_vector(3 downto 0);
+    blue  : out std_logic_vector(3 downto 0)
   );
 end ppu_vga;
 
@@ -49,20 +49,20 @@ begin
     if rising_edge(clk) then
       if hcounter < ht_vis and vcounter < vt_vis then
         if hcounter(3) = '1' then
-          red(2 downto 0) <= "111";
+          red(3 downto 0) <= "1111";
         else
-          red(2 downto 0) <= "100";
+          red(3 downto 0) <= "1100";
         end if;
         if vcounter(3) = '1' then
-          green(2 downto 0) <= "111";
+          green(3 downto 0) <= "1111";
         else
-          green(2 downto 0) <= "100";
+          green(3 downto 0) <= "1000";
         end if;
-        blue(2 downto 1) <= "11";
+        blue(3 downto 0) <= "1100";
       else
-        red(2 downto 0) <= "000";
-        green(2 downto 0) <= "000";
-        blue(2 downto 1) <= "00";
+        red(3 downto 0) <= "0000";
+        green(3 downto 0) <= "0000";
+        blue(3 downto 0) <= "0000";
       end if;
     end if;
   end process;
