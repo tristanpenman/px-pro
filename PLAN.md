@@ -2,11 +2,12 @@
 
 ## FPGA
 
-- Simple processor, which is capable of addressing block RAM
-  - Find a compatible 6502 core
+- Simple processor, which is capable of addressing block RAM (**in progress**)
+  - Find a compatible 6502 core (**in progress**)
   - Test harness for simulator
   - Serial debug interface
-- Simple PPU clone
+- Simple PPU clone (**in progress**)
+  - ~~Wire up VGA signal~~
   - Develop and test independently
     - Controlled via serial/UART interface
     - Write directly to registers
@@ -24,7 +25,7 @@
 
 ## Emulator
 
-- CPU (NMOS 6502)
+- CPU based NMOS 6502 (**in progress**)
   - Registers
   - Cycle Counter
   - Status Flags
