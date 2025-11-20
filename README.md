@@ -5,7 +5,9 @@ The _PX Pro_ is an 8-bit inspired game console, based on the [Papilio Pro](https
 ## Project Goals
 
 - The aim of this project is to implement a simple computer architecture, capable of operating as a game console, or running a simple operating system (DOS-like).
-- The system should be modelled on an existing CPU architecture, such as the 6502, to keep things a bit simpler. Graphics should be based on a sprite engine, such as a heavily simplified PPU from the NES.
+- The system should be modelled on an existing CPU architecture, such as the 6502, to keep things a bit simpler. Graphics should be based on a sprite engine, similar to the [NES PPU](https://www.nesdev.org/wiki/PPU).
+
+The PX's main departure from 8-bit consoles is improved colour support - 4096 in total - but it is still palette-based. It also aims to produce 320x240 output, upscaled to 640x480 VGA.
 
 ## FPGA
 
@@ -36,7 +38,7 @@ The current prototype makes use of the Papilio Arcade MegaWing, which provides a
 
 The MegaWing connects directly to the Papilio Pro via GPIO pins, and provides two SEGA-style controller ports, two PS/2 ports and a 3.5 audio jack.
 
-The MegaWing also supports 12-bit VGA (4096 colours), and the Spartan 6 LX is [quite capable](https://github.com/tristanpenman/fpga-basics) of generating a 640x480 video signal. In practice, the output of would be upscaled from 320x240.
+The MegaWing also supports 12-bit VGA (4096 colours), and the Spartan 6 LX is quite capable of generating a 640x480 video signal. In practice, the output of would be upscaled from 320x240.
 
 ## Planning
 
@@ -79,29 +81,30 @@ px-pro/
 │  │  ├─ bus_decode.vhd
 │  │  └─ bus_mmu.vhd
 │  ├─ cpu/
-│  │  ├─ cpu_6502_core.vhd        # Main CPU core
-│  │  ├─ cpu_decode.vhd           # Optional supporting files
-│  │  ├─ cpu_execute.vhd
-│  │  └─ cpu_regs.vhd
+│  │  ├─ T65
+│  │  │  ├─ T65.vhd               # T65 6502 core
+│  │  │  └─ ...
+│  │  ├─ cpu_core.vhd             # Main CPU core (wrapper for T65)
+│  │  ├─ cpu_core_tb.vhd          # Main CPU testbench
 │  ├─ mem/
 │  │  ├─ bios_rom.vhd             # Block RAM initialised with BIOS code
 │  │  ├─ wram.vhd
 │  │  ├─ vram.vhd
 │  │  └─ sram.vhd
 │  ├─ ppu/
-│  │  ├─ ppu_core.vhd
+│  │  ├─ ppu_core.vhd             # PPU core
+│  │  ├─ ppu_core_tb.vhd          # PPU core testbench
 │  │  ├─ ppu_bg_pipeline.vhd
 │  │  └─ ppu_sprite_pipeline.vhd
 │  ├─ project/                    # ISE project files
+│  │  ├─ ipcore_dir               # Xilinx IP cores
+│  │  │  ├─ clock_divider.vhd     # Clock divider IP core
+│  │  │  └─ ...
 │  │  ├─ px_pro.xise
-│  │  └─ px_pro.prj
-│  ├─ tb/                         # Testbench code
-│  │  ├─ tb_cpu.vhd
-│  │  └─ tb_ppu.vhd
 │  └─ top/                        # Board-specific configuration
 │     ├─ papilio_pro/
-│     │  └─ papilio_pro.ucf
-│     └─ ...
+│     │  └─ constraints.ucf       # Papilio Pro constraints
+│     └─ px_pro.vhd               # Top-level RTL
 ├─ PLAN.md
 └─ README.md
 ```
