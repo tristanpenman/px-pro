@@ -1,0 +1,3 @@
+[submodule "rtl/cpu/T65"]
+	path = rtl/cpu/T65
+	url = https://github.com/mist-devel/T65
