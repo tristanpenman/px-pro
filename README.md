@@ -50,31 +50,29 @@ I'm starting to write up my initial research here:
 
 ## Project Structure
 
-My current proposed project structure is:
+The current project structure is:
 
 ```
 px-pro/
-├─ docs/
+├─ emulator/                      # Source code for an emulator
+│  ├─ src/
+│  ├─ thirdparty/                 # Third party dependencies
+│  └─ CMakeLists.txt
+├─ notes/                         # Initial ideas and research
 │  ├─ cpu.md
 │  ├─ emulation.md
 │  └─ ...
-├─ emulator/
-│  ├─ include/
-│  ├─ src/
-│  ├─ third_party/
-│  ├─ CMakeLists.txt
-│  └─ tools/
 ├─ roms/
 │  ├─ bios/
 │  │  ├─ bios.asm
 │  │  ├─ bios.bin
-│  │  └─ bios.coe                 # BRAM for ISE
+│  │  ├─ bios.coe                 # BRAM for ISE
+│  │  └─ Makefile                 # Makefile for BIOS, produces .coe file
 │  └─ samples/
-│     └─ hello/                   # minimal PRG/CHR
-│        ├─ src/
-│        │  ├─ main.asm           # Assembly for hello world example
-│        │  └─ crt0.asm
-│        └─ build.sh
+│     └─ hello/                   # minimal PRG/CHR sample
+│        ├─ hello.cfg
+│        ├─ hello.s               # Assembly for hello world example
+│        └─ Makefile
 ├─ rtl/                           # VHDL sources for Xilinx ISE
 │  ├─ bus/
 │  │  ├─ bus_arbiter.vhd
@@ -105,6 +103,7 @@ px-pro/
 │     ├─ papilio_pro/
 │     │  └─ constraints.ucf       # Papilio Pro constraints
 │     └─ px_pro.vhd               # Top-level RTL
+|
 ├─ PLAN.md
 └─ README.md
 ```
