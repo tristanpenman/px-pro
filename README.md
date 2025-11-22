@@ -9,6 +9,15 @@ The _PX Pro_ is an 8-bit inspired game console, based on the [Papilio Pro](https
 
 The PX's main departure from 8-bit consoles is improved colour support - 4096 in total - but it is still palette-based. It also aims to produce 320x240 output, upscaled to 640x480 VGA.
 
+## Motivation
+
+From a personal perspective, there are a number of things I want to learn from this project:
+
+* End-to-end FPGA system design
+* How to build an emulator
+* How to design a versatile sprite engine
+* CAD for 3D printing (to build a case)
+
 ## FPGA
 
 The Papilio Pro features a [Xilinx Spartan 6 LX FPGA](https://docs.amd.com/v/u/en-US/ds160), which is quite capable of simple bitmap and sprite-based graphics, audio output, and handling input from multiple controllers.
