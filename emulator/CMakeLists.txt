@@ -1,13 +1,75 @@
 cmake_minimum_required(VERSION 4.0)
 project(px-pro VERSION 1.0)
 
+# C++20
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+# System dependencies
+find_package(OpenGL REQUIRED)
+
+# Easier than Git submodules
+include(FetchContent)
+
+# -----------------------------------------------------------------------------
+# GLFW
+# -----------------------------------------------------------------------------
+
+FetchContent_Declare(
+  glfw
+  GIT_REPOSITORY https://github.com/glfw/glfw.git
+  GIT_TAG 3.4
+)
+FetchContent_MakeAvailable(glfw)
+
+set(GLFW_DIR ${glfw_SOURCE_DIR}/include)
+
+# -----------------------------------------------------------------------------
+# Dear ImGui
+# -----------------------------------------------------------------------------
+
+FetchContent_Declare(
+  imgui
+  GIT_REPOSITORY https://github.com/ocornut/imgui.git
+  GIT_TAG v1.91.0
+)
+FetchContent_MakeAvailable(imgui)
+
+set(IMGUI_DIR ${imgui_SOURCE_DIR})
+
+add_library(imgui
+  ${IMGUI_DIR}/imgui.cpp
+  ${IMGUI_DIR}/imgui_demo.cpp  # remove this later
+  ${IMGUI_DIR}/imgui_draw.cpp
+  ${IMGUI_DIR}/imgui_tables.cpp
+  ${IMGUI_DIR}/imgui_widgets.cpp
+
+  # Backends: GLFW + OpenGL2
+  ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp
+  ${IMGUI_DIR}/backends/imgui_impl_opengl2.cpp
+)
+
+target_include_directories(imgui PUBLIC
+  ${IMGUI_DIR}
+  ${IMGUI_DIR}/backends
+  ${GLFW_DIR}
+)
+
+# -----------------------------------------------------------------------------
+# PX Pro
+# -----------------------------------------------------------------------------
 
 set(PROJECT_SOURCES
     src/bus.cpp
     src/cpu.cpp
-    src/main.cpp
+    # src/main.cpp
+    src/window.cpp
 )
 
 add_executable(${PROJECT_NAME} ${PROJECT_SOURCES})
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+  imgui
+  glfw
+  OpenGL::GL
+)
