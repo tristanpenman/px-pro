@@ -16,13 +16,13 @@ Contains top-level RTL files and constraints for Papilio Pro.
 
 ## Flashing
 
-Using Papilio Loader:
+Using [Papilio Loader](https://github.com/GadgetFactory/Papilio-Loader):
 
 ```
 sudo ./linux32/papilio-prog -f ~/Workspace/px-pro/rtl/px_pro.bit -b bscan_spi_xc6slx9.bit -v -r
 ```
 
-Using xc3sprog:
+Using [xc3sprog](https://xc3sprog.sourceforge.net/):
 
 ```
 sudo xc3sprog -c ftdi -p 0 ~/Workspace/px-pro/rtl/px_pro.bit

@@ -57,18 +57,22 @@ Status bits:
 
 ### Adressing Modes
 
-IMP
-IMM
-ZP0
-ZPX
-ZPY
-REL
-ABS
-ABX
-ABY
-IND
-IZX
-IZY
+Documented [here](https://www.nesdev.org/obelisk-6502-guide/addressing.html);
+
+* `IMP` - Implicit, <>
+* `IMM` - Immediate, <8-bit constant>
+* `ZP0` - Zero Page, <8-bit addr>
+* `ZPX` - Zero Page X, <8-bit addr + X>
+* `ZPY` - Zero Page Y, <8-bit addr + Y>
+* `REL` - Relative, <8-bit signed + PC + 2>
+* `ABS` - Absolute, <16-bit addr>
+* `ABX` - Absolute X, <16-bit addr + X>
+* `ABY` - Absolute Y, <16-bit addr + Y>
+* `IND` - Indirect <16-bit addr ptr>
+* `IZX` - Indexed indirect X, <8-bit table addr + X>
+* `IZY` - Indexed indirect Y, <8-bit table addr + Y>
+
+### Interrupts
 
 ### Main Loop
 
