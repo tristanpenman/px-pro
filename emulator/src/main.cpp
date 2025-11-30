@@ -2,21 +2,14 @@
 
 #include "bus.h"
 #include "cpu.h"
+#include "window.h"
+
+auto g_bus = std::make_shared<Bus>();
+auto g_cpu = std::make_shared<CPU>(g_bus);
 
 int main()
 {
-  auto running = true;
-  auto bus = std::make_shared<Bus>();;
+  g_cpu->reset();
 
-  CPU cpu(bus);
-
-  // Load program into memory
-
-  cpu.reset();
-
-  while (running) {
-    cpu.step();
-  }
-
-  return 0;
+  return main_window();
 }

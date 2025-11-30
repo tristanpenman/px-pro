@@ -39,7 +39,6 @@ set(IMGUI_DIR ${imgui_SOURCE_DIR})
 
 add_library(imgui
   ${IMGUI_DIR}/imgui.cpp
-  ${IMGUI_DIR}/imgui_demo.cpp  # remove this later
   ${IMGUI_DIR}/imgui_draw.cpp
   ${IMGUI_DIR}/imgui_tables.cpp
   ${IMGUI_DIR}/imgui_widgets.cpp
@@ -62,11 +61,13 @@ target_include_directories(imgui PUBLIC
 set(PROJECT_SOURCES
     src/bus.cpp
     src/cpu.cpp
-    # src/main.cpp
+    src/main.cpp
     src/window.cpp
 )
 
 add_executable(${PROJECT_NAME} ${PROJECT_SOURCES})
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE "GL_SILENCE_DEPRECATION")
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
   imgui

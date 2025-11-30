@@ -1,18 +1,45 @@
-#include "imgui.h"
-
-#include "backends/imgui_impl_glfw.h"
-#include "backends/imgui_impl_opengl2.h"
+#include <cstdio>
 
 #include <GLFW/glfw3.h>
 
-#include <cstdio>
+#include "imgui.h"
+#include "backends/imgui_impl_glfw.h"
+#include "backends/imgui_impl_opengl2.h"
+
+#include "bus.h"
+#include "cpu.h"
+
+extern std::shared_ptr<CPU> g_cpu;
+
+const ImVec4 clear_color(0.1f, 0.18f, 0.24f, 1.00f);
 
 static void glfw_error_callback(int error, const char* description)
 {
   std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }
 
-int main()
+void generate_ui(ImGuiIO& io)
+{
+  static float f = 0.0f;
+  static int counter = 0;
+
+  ImGui::Begin("PX Pro");
+
+  if (ImGui::Button("Button")) {
+    g_cpu->step();
+    counter++;
+  }
+
+  ImGui::SameLine();
+  ImGui::Text("counter = %d", counter);
+
+  ImGui::Text("Application average %.3f ms/frame (%.1f FPS)",
+              1000.0f / io.Framerate, io.Framerate);
+
+  ImGui::End();
+}
+
+int main_window()
 {
   // ---------------------------------------------------------
   // Init GLFW + OpenGL context
@@ -27,7 +54,7 @@ int main()
   glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
   glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
 
-  GLFWwindow* window = glfwCreateWindow(1280, 720, "Dear ImGui + CMake", nullptr, nullptr);
+  GLFWwindow* window = glfwCreateWindow(1280, 720, "PX Pro", nullptr, nullptr);
   if (!window) {
     glfwTerminate();
     return 1;
@@ -39,6 +66,7 @@ int main()
   // ---------------------------------------------------------
   // Setup Dear ImGui context
   // ---------------------------------------------------------
+
   IMGUI_CHECKVERSION();
   ImGui::CreateContext();
   ImGuiIO& io = ImGui::GetIO(); (void)io;
@@ -50,13 +78,10 @@ int main()
   ImGui_ImplGlfw_InitForOpenGL(window, true);
   ImGui_ImplOpenGL2_Init();
 
-  bool show_demo_window = true;
-  bool show_another_window = false;
-  ImVec4 clear_color = ImVec4(0.1f, 0.18f, 0.24f, 1.00f);
-
   // ---------------------------------------------------------
   // Main loop
   // ---------------------------------------------------------
+
   while (!glfwWindowShouldClose(window)) {
     // Poll events
     glfwPollEvents();
@@ -66,46 +91,7 @@ int main()
     ImGui_ImplGlfw_NewFrame();
     ImGui::NewFrame();
 
-    // Example windows
-    if (show_demo_window) {
-      ImGui::ShowDemoWindow(&show_demo_window);
-    }
-
-    {
-      static float f = 0.0f;
-      static int counter = 0;
-
-      ImGui::Begin("Hello, world!");
-
-      ImGui::Text("This is some useful text.");
-      ImGui::Checkbox("Demo Window", &show_demo_window);
-      ImGui::Checkbox("Another Window", &show_another_window);
-
-      ImGui::SliderFloat("float", &f, 0.0f, 1.0f);
-      ImGui::ColorEdit3("clear color", (float*)&clear_color);
-
-      if (ImGui::Button("Button")) {
-        counter++;
-      }
-
-      ImGui::SameLine();
-      ImGui::Text("counter = %d", counter);
-
-      ImGui::Text("Application average %.3f ms/frame (%.1f FPS)",
-                  1000.0f / io.Framerate, io.Framerate);
-
-      ImGui::End();
-    }
-
-    if (show_another_window)
-    {
-      ImGui::Begin("Another Window", &show_another_window);
-      ImGui::Text("Hello from another window!");
-      if (ImGui::Button("Close Me")) {
-        show_another_window = false;
-      }
-      ImGui::End();
-    }
+    generate_ui(io);
 
     // Rendering
     ImGui::Render();
@@ -123,6 +109,7 @@ int main()
   // ---------------------------------------------------------
   // Cleanup
   // ---------------------------------------------------------
+
   ImGui_ImplOpenGL2_Shutdown();
   ImGui_ImplGlfw_Shutdown();
   ImGui::DestroyContext();
