@@ -25,13 +25,26 @@ void generate_ui(ImGuiIO& io)
 
   ImGui::Begin("PX Pro");
 
-  if (ImGui::Button("Button")) {
+  if (ImGui::Button("Step")) {
     g_cpu->step();
     counter++;
   }
 
   ImGui::SameLine();
+
+  if (ImGui::Button("Reset")) {
+    g_cpu->reset();
+    counter = 0;
+  }
+
   ImGui::Text("counter = %d", counter);
+
+  ImGui::Text("pc = %04x", g_cpu->pc());
+  ImGui::Text("sp = %02x", g_cpu->sp());
+
+  ImGui::Text("a = %02x", g_cpu->a());
+  ImGui::Text("x = %02x", g_cpu->x());
+  ImGui::Text("y = %02x", g_cpu->y());
 
   ImGui::Text("Application average %.3f ms/frame (%.1f FPS)",
               1000.0f / io.Framerate, io.Framerate);
