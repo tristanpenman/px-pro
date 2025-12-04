@@ -1,5 +1,32 @@
+#include <iostream>
+#include <stdexcept>
+
 #include "bus.h"
 #include "cpu.h"
+
+std::vector<CPU::Instruction> CPU::s_lookup{
+  { "BRK", &CPU::BRK, &CPU::IMM, 7 } /*,
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
+  */
+};
 
 CPU::CPU(std::shared_ptr<Bus> bus)
   : m_bus(bus)
@@ -23,7 +50,7 @@ void CPU::reset()
   m_y = 0;
 
   // reset stack pointer (8-bit)
-  m_sp = 0x00FD;
+  m_sp = 0xFD;
 
   // reset status register (8-bit)
   m_status = kUnused;
@@ -31,6 +58,39 @@ void CPU::reset()
 
 void CPU::step()
 {
-  auto inst = m_bus->read(m_pc);
-  m_pc++;
+  // check whether there are any cycles remaining on the current instruction
+  if (m_cycles == 0) {
+    // if not, read next opcode...
+    m_opcode = m_bus->read(m_pc);
+    m_pc++;
+
+    // lookup instruction definition
+    if (m_opcode >= s_lookup.size()) {
+      throw std::runtime_error("unsupported opcode");
+    }
+
+    const auto &instruction = s_lookup[m_opcode];
+    std::cout << instruction.name << std::endl;
+
+    // how many cycles should this instruction take?
+    m_cycles = instruction.cycles;
+
+    // read from memory if necessary
+    (this->*instruction.addrmode)();
+
+    // execute instruction
+    (this->*instruction.operate)();
+  }
+
+  m_cycles--;
+}
+
+uint8_t CPU::IMM()
+{
+  return 0;
+}
+
+uint8_t CPU::BRK()
+{
+  return 0;
 }
