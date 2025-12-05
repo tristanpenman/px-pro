@@ -93,6 +93,11 @@ uint8_t CPU::IMM()
   return 0;
 }
 
+uint8_t CPU::IMP()
+{
+  return 0;
+}
+
 uint8_t CPU::IZX()
 {
   return 0;

@@ -62,6 +62,7 @@ set(PROJECT_SOURCES
     src/bus.cpp
     src/cpu.cpp
     src/main.cpp
+    src/ppu.cpp
     src/window.cpp
 )
 

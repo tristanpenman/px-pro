@@ -1,14 +1,28 @@
 #include <fstream>
 
 #include "bus.h"
+#include "ppu.h"
+
+Bus::Bus()
+  : m_ppu(std::make_unique<PPU>(m_ram))
+{}
 
 uint8_t Bus::read(uint16_t addr)
 {
+  if (addr >= 0x2000 && addr <= 0x2FFF) {
+    return m_ppu->read(addr);
+  }
+
   return m_ram[addr];
 }
 
 void Bus::write(uint16_t addr, uint8_t value)
 {
+  if (addr >= 0x2000 && addr <= 0x2FFF) {
+    m_ppu->write(addr, value);
+    return;
+  }
+
   m_ram[addr] = value;
 }
 
