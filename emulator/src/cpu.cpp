@@ -5,8 +5,11 @@
 #include "cpu.h"
 
 std::vector<CPU::Instruction> CPU::s_lookup{
-  { "BRK", &CPU::BRK, &CPU::IMM, 7 } /*,
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  { "BRK", &CPU::BRK, &CPU::IMM, 7 }, // 0x00
+  { "ORA", &CPU::ORA, &CPU::IZX, 6 }, // 0x01
+  { "???", &CPU::XXX, &CPU::IMP, 2 }, // 0x02
+  /*
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
@@ -90,7 +93,22 @@ uint8_t CPU::IMM()
   return 0;
 }
 
+uint8_t CPU::IZX()
+{
+  return 0;
+}
+
 uint8_t CPU::BRK()
+{
+  return 0;
+}
+
+uint8_t CPU::ORA()
+{
+  return 0;
+}
+
+uint8_t CPU::XXX()
 {
   return 0;
 }
