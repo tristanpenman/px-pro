@@ -5,30 +5,129 @@
 #include "cpu.h"
 
 std::vector<CPU::Instruction> CPU::s_lookup{
+  // row 0x0
   { "BRK", &CPU::BRK, &CPU::IMM, 7 }, // 0x00
   { "ORA", &CPU::ORA, &CPU::IZX, 6 }, // 0x01
   { "???", &CPU::XXX, &CPU::IMP, 2 }, // 0x02
-  /*
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  { "???", &CPU::XXX, &CPU::IMP, 2 }, // 0x03
+  { "???", &CPU::XXX, &CPU::IMP, 2 }, // 0x04
+  { "ORA", &CPU::ORA, &CPU::ZP0, 3 }, // 0x05
+  { "ASL", &CPU::ASL, &CPU::IMP, 5 }, // 0x06
+  { "???", &CPU::XXX, &CPU::IMP, 5 }, // 0x07
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+
+  // row 0x1
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
 
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  // row 0x2
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
 
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  // row 0x3
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
 
+  // row 0x4
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  // row 0x5
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  // row 0x6
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  // row 0x7
+  { "BVS", &CPU::BVS, &CPU::REL, 2 /**/ },  // 0x70
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  { "SEI", &CPU::SEI, &CPU::IMP, 2 }, // 0x78
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+
+  // row 0x8
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  // row 0x9
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+
+  {},
+  {},
+  { "TXS", &CPU::TXS, &CPU::IMP, 2 }, // 0x9A
+  {},
+  {},
+  {},
+  {},
+  {},
+
+  // row 0xA
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  // row 0xB
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  { "LDX", &CPU::LDX, &CPU::ZPY, 4 }, // 0xB6
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+
+  // row 0xC
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  // row 0xD
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  { "CLD", &CPU::CLD, &CPU::IMP, 2 }, // 0xD8
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+  {},
+
+  // row 0xE
+  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+
+  // row 0xF
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
-  */
 };
 
 CPU::CPU(std::shared_ptr<Bus> bus)
@@ -88,17 +187,98 @@ void CPU::step()
   m_cycles--;
 }
 
-uint8_t CPU::IMM()
-{
-  return 0;
-}
+// Addressing modes
+//
+// `IMP` - Implicit, <>
+// `IMM` - Immediate, <8-bit constant>
+// `ZP0` - Zero Page, <8-bit addr>
+// `ZPX` - Zero Page X, <8-bit addr + X>
+// `ZPY` - Zero Page Y, <8-bit addr + Y>
+// `REL` - Relative, <8-bit signed + PC + 2>
+// `ABS` - Absolute, <16-bit addr>
+// `ABX` - Absolute X, <16-bit addr + X>
+// `ABY` - Absolute Y, <16-bit addr + Y>
+// `IND` - Indirect <16-bit addr ptr>
+// `IZX` - Indexed indirect X, <8-bit table addr + X>
+// `IZY` - Indexed indirect Y, <8-bit table addr + Y>
 
+// Implicit, <>
 uint8_t CPU::IMP()
 {
   return 0;
 }
 
+// Immediate, <8-bit constant>
+uint8_t CPU::IMM()
+{
+  return 0;
+}
+
+// Zero Page, <8-bit addr>
+uint8_t CPU::ZP0()
+{
+  return 0;
+}
+
+// Zero Page X, <8-bit addr + X>
+uint8_t CPU::ZPX()
+{
+  return 0;
+}
+
+// Zero Page Y, <8-bit addr + Y>
+uint8_t CPU::ZPY()
+{
+  return 0;
+}
+
+// Relative, <8-bit signed + PC + 2>
+uint8_t CPU::REL()
+{
+  return 0;
+}
+
+// Absolute, <16-bit addr>
+uint8_t CPU::ABS()
+{
+  return 0;
+}
+
+// Absolute X, <16-bit addr + X>
+uint8_t CPU::ABX()
+{
+  return 0;
+}
+
+// Absolute Y, <16-bit addr + Y>
+uint8_t CPU::ABY()
+{
+  return 0;
+}
+
+// Indirect <16-bit addr ptr>
+uint8_t CPU::IND()
+{
+  return 0;
+}
+
+// Indexed indirect X, <8-bit table addr + X>
 uint8_t CPU::IZX()
+{
+  return 0;
+}
+
+// Indexed indirect Y, <8-bit table addr + Y>
+uint8_t CPU::IZY()
+{
+  return 0;
+}
+
+// Instructions
+//
+// See https://www.masswerk.at/6502/6502_instruction_set.html for details
+
+uint8_t CPU::ASL()
 {
   return 0;
 }
@@ -108,7 +288,32 @@ uint8_t CPU::BRK()
   return 0;
 }
 
+uint8_t CPU::BVS()
+{
+  return 0;
+}
+
+uint8_t CPU::CLD()
+{
+  return 0;
+}
+
+uint8_t CPU::LDX()
+{
+  return 0;
+}
+
 uint8_t CPU::ORA()
+{
+  return 0;
+}
+
+uint8_t CPU::SEI()
+{
+  return 0;
+}
+
+uint8_t CPU::TXS()
 {
   return 0;
 }
