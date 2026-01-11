@@ -21,6 +21,7 @@ architecture rtl of px_pro is
   end component;
 
   signal clk_out1 : std_logic;
+  signal reset    : std_logic := '1';
 begin
   clock : clock_divider
     port map (
@@ -30,10 +31,11 @@ begin
       CLK_OUT1 => clk_out1
     );
 
---  u_cpu: entity work.cpu_core
---    port map(
---      clk => clk_out1
---    );
+  u_cpu: entity work.cpu_core
+    port map(
+      clk => clk_out1,
+      reset => reset
+    );
 
   u_ppu: entity work.ppu_core
     port map(
