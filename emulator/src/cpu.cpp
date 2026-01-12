@@ -42,7 +42,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
   {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
 
   // row 0x7
-  { "BVS", &CPU::BVS, &CPU::REL, 2 /**/ },  // 0x70
+  { "BVS", &CPU::BVS, &CPU::REL, 2 /**/ }, // 0x70
   {},
   {},
   {},
@@ -82,24 +82,39 @@ std::vector<CPU::Instruction> CPU::s_lookup{
   {},
 
   // row 0xA
-  {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+  {}, // 0xA0
+  { "LDA", &CPU::LDA, &CPU::IZX, 6 }, // 0xA1
+  {}, // 0xA2
+  {}, // 0xA3
+  { "LDY", &CPU::LDY, &CPU::ZP0, 3 }, // 0xA4
+  { "LDA", &CPU::LDA, &CPU::ZP0, 3 }, // 0xA5
+  { "LDX", &CPU::LDX, &CPU::ZP0, 3 }, // 0xA6
+  {}, // 0xA7
+  {}, // 0xA8
+  { "LDA", &CPU::LDA, &CPU::IMM, 2 }, // 0xA9
+  {}, // 0xAA
+  {}, // 0xAB
+  { "LDY", &CPU::LDY, &CPU::ABS, 4 }, // 0xAC
+  { "LDA", &CPU::LDY, &CPU::ABS, 4 }, // 0xAD
+  { "LDX", &CPU::LDA, &CPU::ABS, 4 }, // 0xAE
+  {}, // 0xAF
 
   // row 0xB
-  {},
-  {},
-  {},
-  {},
-  {},
-  {},
+  {}, // 0xB0
+  { "LDA", &CPU::LDA, &CPU::IZY, 6 }, // 0xB1
+  {}, // 0xB2
+  {}, // 0xB3
+  { "LDY", &CPU::LDY, &CPU::ZPX, 4 }, // 0xB4
+  { "LDA", &CPU::LDA, &CPU::ZPX, 4 }, // 0xB5
   { "LDX", &CPU::LDX, &CPU::ZPY, 4 }, // 0xB6
-  {},
-  {},
-  {},
-  {},
-  {},
-  {},
-  {},
-  {},
+  {}, // 0xB7
+  {}, // 0xB8
+  { "LDA", &CPU::LDA, &CPU::ABY, 4 }, // 0xB9
+  {}, // 0xBA
+  {}, // 0xBB
+  { "LDY", &CPU::LDY, &CPU::ABX, 4 }, // 0xBC
+  { "LDA", &CPU::LDY, &CPU::ABX, 4 }, // 0xBD
+  { "LDX", &CPU::LDA, &CPU::ABY, 4 }, // 0xBE
   {},
 
   // row 0xC
