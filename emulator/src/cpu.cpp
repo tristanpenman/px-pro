@@ -71,7 +71,6 @@ std::vector<CPU::Instruction> CPU::s_lookup{
   {},
   {},
   {},
-
   {},
   {},
   { "TXS", &CPU::TXS, &CPU::IMP, 2 }, // 0x9A
@@ -226,67 +225,92 @@ uint8_t CPU::IMP()
 // Immediate, <8-bit constant>
 uint8_t CPU::IMM()
 {
-  return 0;
+  auto value = m_bus->read(m_pc);
+  m_pc++;
+  return value;
 }
 
 // Zero Page, <8-bit addr>
 uint8_t CPU::ZP0()
 {
-  return 0;
+  auto addr = m_bus->read(m_pc);
+  m_pc++;
+  return m_bus->read(addr);
 }
 
 // Zero Page X, <8-bit addr + X>
 uint8_t CPU::ZPX()
 {
-  return 0;
+  auto addr = m_bus->read(m_pc) + m_x;
+  m_pc++;
+  return m_bus->read(addr);
 }
 
 // Zero Page Y, <8-bit addr + Y>
 uint8_t CPU::ZPY()
 {
-  return 0;
+  auto addr = m_bus->read(m_pc) + m_y;
+  m_pc++;
+  return m_bus->read(addr);
 }
 
 // Relative, <8-bit signed + PC + 2>
 uint8_t CPU::REL()
 {
-  return 0;
+  auto addr = m_bus->read(m_pc) + m_pc + 1;
+  m_pc++;
+  return m_bus->read(addr);
 }
 
 // Absolute, <16-bit addr>
 uint8_t CPU::ABS()
 {
-  return 0;
+  auto addr = m_bus->read(m_pc) + (m_bus->read(m_pc + 1) << 8);
+  m_pc += 2;
+  return m_bus->read(addr);
 }
 
 // Absolute X, <16-bit addr + X>
 uint8_t CPU::ABX()
 {
-  return 0;
+  auto addr = m_bus->read(m_pc) + (m_bus->read(m_pc + 1) << 8) + m_x;
+  m_pc += 2;
+  return m_bus->read(addr);
 }
 
 // Absolute Y, <16-bit addr + Y>
 uint8_t CPU::ABY()
 {
-  return 0;
+  auto addr = m_bus->read(m_pc) + (m_bus->read(m_pc + 1) << 8) + m_y;
+  m_pc += 2;
+  return m_bus->read(addr);
 }
 
 // Indirect <16-bit addr ptr>
 uint8_t CPU::IND()
 {
-  return 0;
+  auto addr = m_bus->read(m_pc) + (m_bus->read(m_pc + 1) << 8);
+  m_pc += 2;
+  auto ptr = m_bus->read(addr) + (m_bus->read(addr + 1) << 8);
+  return m_bus->read(ptr);
 }
 
 // Indexed indirect X, <8-bit table addr + X>
 uint8_t CPU::IZX()
 {
-  return 0;
+  auto addr = (m_bus->read(m_pc) + m_x) & 0x00FF;
+  m_pc++;
+  auto ptr = m_bus->read(addr) + (m_bus->read((addr + 1) & 0x00FF) << 8);
+  return m_bus->read(ptr);
 }
 
 // Indexed indirect Y, <8-bit table addr + Y>
 uint8_t CPU::IZY()
 {
-  return 0;
+  auto addr = (m_bus->read(m_pc) + m_y) & 0x00FF;
+  m_pc++;
+  auto ptr = m_bus->read(addr) + (m_bus->read((addr + 1) & 0x00FF) << 8);
+  return m_bus->read(ptr);
 }
 
 // Instructions
@@ -313,7 +337,17 @@ uint8_t CPU::CLD()
   return 0;
 }
 
+uint8_t CPU::LDA()
+{
+  return 0;
+}
+
 uint8_t CPU::LDX()
+{
+  return 0;
+}
+
+uint8_t CPU::LDY()
 {
   return 0;
 }
