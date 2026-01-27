@@ -170,6 +170,9 @@ void CPU::reset()
 
     // reset status register (8-bit)
     m_status = kUnused;
+
+    // reset cycle count
+    m_cycles = 0;
 }
 
 void CPU::step()

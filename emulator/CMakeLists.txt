@@ -12,6 +12,19 @@ find_package(OpenGL REQUIRED)
 include(FetchContent)
 
 # -----------------------------------------------------------------------------
+# GoogleTest
+# -----------------------------------------------------------------------------
+
+FetchContent_Declare(
+    googletest
+    GIT_REPOSITORY https://github.com/google/googletest.git
+    GIT_TAG v1.17.0
+)
+
+set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(googletest)
+
+# -----------------------------------------------------------------------------
 # GLFW
 # -----------------------------------------------------------------------------
 
@@ -59,11 +72,11 @@ target_include_directories(imgui PUBLIC
 # -----------------------------------------------------------------------------
 
 set(PROJECT_SOURCES
-    src/bus.cpp
-    src/cpu.cpp
-    src/main.cpp
-    src/ppu.cpp
-    src/window.cpp
+    ${PROJECT_SOURCE_DIR}/src/bus.cpp
+    ${PROJECT_SOURCE_DIR}/src/cpu.cpp
+    ${PROJECT_SOURCE_DIR}/src/main.cpp
+    ${PROJECT_SOURCE_DIR}/src/ppu.cpp
+    ${PROJECT_SOURCE_DIR}/src/window.cpp
 )
 
 add_executable(${PROJECT_NAME} ${PROJECT_SOURCES})
@@ -75,3 +88,26 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     glfw
     OpenGL::GL
 )
+
+# -----------------------------------------------------------------------------
+# Test Suite
+# -----------------------------------------------------------------------------
+
+enable_testing()
+
+add_executable(test_suite
+    ${PROJECT_SOURCE_DIR}/src/bus.cpp
+    ${PROJECT_SOURCE_DIR}/src/cpu.cpp
+    ${PROJECT_SOURCE_DIR}/src/ppu.cpp
+    ${PROJECT_SOURCE_DIR}/test/cpu_test.cpp
+)
+
+target_include_directories(test_suite PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+)
+
+target_link_libraries(test_suite PRIVATE
+    GTest::gtest_main
+)
+
+add_test(NAME cpu_test COMMAND test_suite)

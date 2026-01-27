@@ -45,6 +45,11 @@ public:
         return m_sp;
     }
 
+    uint8_t status() const
+    {
+        return m_status;
+    }
+
     uint8_t x() const
     {
         return m_x;
@@ -55,8 +60,40 @@ public:
         return m_y;
     }
 
-private:
+    //
+    // Setters, primarily for testing purposes
+    //
 
+    void setRegA(uint8_t a)
+    {
+        m_a = a;
+    }
+
+    void setRegX(uint8_t x)
+    {
+        m_x = x;
+    }
+
+    void setRegY(uint8_t y)
+    {
+        m_y = y;
+    }
+
+    void setStatus(uint8_t status)
+    {
+        m_status = status;
+    }
+
+    void setStatusFlag(Status flag, bool value)
+    {
+        if (value) {
+            m_status |= flag;
+        } else {
+            m_status &= ~flag;
+        }
+    }
+
+private:
     // Addressing modes
     //
     // `IMP` - Implicit, <>
@@ -120,8 +157,6 @@ private:
     };
 
     static std::vector<Instruction> s_lookup;
-
-    // TODO: Populate lookup table
 
     std::shared_ptr<Bus> m_bus;
 
