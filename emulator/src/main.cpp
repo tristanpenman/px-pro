@@ -9,7 +9,7 @@ auto g_cpu = std::make_shared<CPU>(g_bus);
 
 int main()
 {
-  g_cpu->reset();
+    g_cpu->reset();
 
-  return main_window();
+    return main_window();
 }

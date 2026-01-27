@@ -6,144 +6,142 @@
 class Bus;
 
 /**
- * An implementation of the MOS 6502 CPU
- *
- * Heavily inspired by OneLoneCoder's olcNES project:
- * https://github.com/OneLoneCoder/olcNES
- */
+* An implementation of the MOS 6502 CPU
+*
+* Heavily inspired by OneLoneCoder's olcNES project:
+* https://github.com/OneLoneCoder/olcNES
+*/
 class CPU
 {
 public:
-  CPU(std::shared_ptr<Bus> bus);
+    CPU(std::shared_ptr<Bus> bus);
 
-  void reset();
-  void step();
+    void reset();
+    void step();
 
-  enum Status {
-    kCarry            = 1 << 0,
-    kZero             = 1 << 1,
-    kInterruptDisable = 1 << 2,
-    kDecimal          = 1 << 3,
-    kBreak            = 1 << 4,
-    kUnused           = 1 << 5, // always set
-    kOverflow         = 1 << 6,
-    kNegative         = 1 << 7
-  };
+    enum Status {
+        kCarry            = 1 << 0,
+        kZero             = 1 << 1,
+        kInterruptDisable = 1 << 2,
+        kDecimal          = 1 << 3,
+        kBreak            = 1 << 4,
+        kUnused           = 1 << 5, // always set
+        kOverflow         = 1 << 6,
+        kNegative         = 1 << 7
+    };
 
-  uint8_t a() const
-  {
-    return m_a;
-  }
+    uint8_t a() const
+    {
+        return m_a;
+    }
 
-  uint16_t pc() const
-  {
-    return m_pc;
-  }
+    uint16_t pc() const
+    {
+        return m_pc;
+    }
 
-  uint8_t sp() const
-  {
-    return m_sp;
-  }
+    uint8_t sp() const
+    {
+        return m_sp;
+    }
 
-  uint8_t x() const
-  {
-    return m_x;
-  }
+    uint8_t x() const
+    {
+        return m_x;
+    }
 
-  uint8_t y() const
-  {
-    return m_y;
-  }
+    uint8_t y() const
+    {
+        return m_y;
+    }
 
 private:
 
-public:
+    // Addressing modes
+    //
+    // `IMP` - Implicit, <>
+    // `IMM` - Immediate, <8-bit constant>
+    // `ZP0` - Zero Page, <8-bit addr>
+    // `ZPX` - Zero Page X, <8-bit addr + X>
+    // `ZPY` - Zero Page Y, <8-bit addr + Y>
+    // `REL` - Relative, <8-bit signed + PC + 2>
+    // `ABS` - Absolute, <16-bit addr>
+    // `ABX` - Absolute X, <16-bit addr + X>
+    // `ABY` - Absolute Y, <16-bit addr + Y>
+    // `IND` - Indirect <16-bit addr ptr>
+    // `IZX` - Indexed indirect X, <8-bit table addr + X>
+    // `IZY` - Indexed indirect Y, <8-bit table addr + Y>
+    //
+    uint8_t IMP(); uint8_t IMM();
+    uint8_t ZP0(); uint8_t ZPX();
+    uint8_t ZPY(); uint8_t REL();
+    uint8_t ABS(); uint8_t ABX();
+    uint8_t ABY(); uint8_t IND();
+    uint8_t IZX(); uint8_t IZY();
 
-  // Addressing modes
-  //
-  // `IMP` - Implicit, <>
-  // `IMM` - Immediate, <8-bit constant>
-  // `ZP0` - Zero Page, <8-bit addr>
-  // `ZPX` - Zero Page X, <8-bit addr + X>
-  // `ZPY` - Zero Page Y, <8-bit addr + Y>
-  // `REL` - Relative, <8-bit signed + PC + 2>
-  // `ABS` - Absolute, <16-bit addr>
-  // `ABX` - Absolute X, <16-bit addr + X>
-  // `ABY` - Absolute Y, <16-bit addr + Y>
-  // `IND` - Indirect <16-bit addr ptr>
-  // `IZX` - Indexed indirect X, <8-bit table addr + X>
-  // `IZY` - Indexed indirect Y, <8-bit table addr + Y>
-  //
-  uint8_t IMP(); uint8_t IMM();
-  uint8_t ZP0(); uint8_t ZPX();
-  uint8_t ZPY(); uint8_t REL();
-  uint8_t ABS(); uint8_t ABX();
-  uint8_t ABY(); uint8_t IND();
-  uint8_t IZX(); uint8_t IZY();
+    // TODO: Implement addressing modes
 
-  // TODO: Implement addressing modes
+    // Instructions
+    //
+    // See https://www.masswerk.at/6502/6502_instruction_set.html for details
+    //
+    uint8_t ADC(); uint8_t AND(); uint8_t ASL(); uint8_t BCC();
+    uint8_t BCS(); uint8_t BEQ(); uint8_t BIT(); uint8_t BMI();
+    uint8_t BNE(); uint8_t BPL(); uint8_t BRK(); uint8_t BVC();
+    uint8_t BVS(); uint8_t CLC(); uint8_t CLD(); uint8_t CLI();
+    uint8_t CLV(); uint8_t CMP(); uint8_t CPX(); uint8_t CPY();
+    uint8_t DEC(); uint8_t DEX(); uint8_t DEY(); uint8_t EOR();
+    uint8_t INC(); uint8_t INX(); uint8_t INY(); uint8_t JMP();
+    uint8_t JSR(); uint8_t LDA(); uint8_t LDX(); uint8_t LDY();
+    uint8_t LSR(); uint8_t NOP(); uint8_t ORA(); uint8_t PHA();
+    uint8_t PHP(); uint8_t PLA(); uint8_t PLP(); uint8_t ROL();
+    uint8_t ROR(); uint8_t RTI(); uint8_t RTS(); uint8_t SBC();
+    uint8_t SEC(); uint8_t SED(); uint8_t SEI(); uint8_t STA();
+    uint8_t STX(); uint8_t STY(); uint8_t TAX(); uint8_t TAY();
+    uint8_t TSX(); uint8_t TXA(); uint8_t TXS(); uint8_t TYA();
 
-  // Instructions
-  //
-  // See https://www.masswerk.at/6502/6502_instruction_set.html for details
-  //
-  uint8_t ADC(); uint8_t AND(); uint8_t ASL(); uint8_t BCC();
-  uint8_t BCS(); uint8_t BEQ(); uint8_t BIT(); uint8_t BMI();
-  uint8_t BNE(); uint8_t BPL(); uint8_t BRK(); uint8_t BVC();
-  uint8_t BVS(); uint8_t CLC(); uint8_t CLD(); uint8_t CLI();
-  uint8_t CLV(); uint8_t CMP(); uint8_t CPX(); uint8_t CPY();
-  uint8_t DEC(); uint8_t DEX(); uint8_t DEY(); uint8_t EOR();
-  uint8_t INC(); uint8_t INX(); uint8_t INY(); uint8_t JMP();
-  uint8_t JSR(); uint8_t LDA(); uint8_t LDX(); uint8_t LDY();
-  uint8_t LSR(); uint8_t NOP(); uint8_t ORA(); uint8_t PHA();
-  uint8_t PHP(); uint8_t PLA(); uint8_t PLP(); uint8_t ROL();
-  uint8_t ROR(); uint8_t RTI(); uint8_t RTS(); uint8_t SBC();
-  uint8_t SEC(); uint8_t SED(); uint8_t SEI(); uint8_t STA();
-  uint8_t STX(); uint8_t STY(); uint8_t TAX(); uint8_t TAY();
-  uint8_t TSX(); uint8_t TXA(); uint8_t TXS(); uint8_t TYA();
+    // TODO: Implement all instructions
 
-  // TODO: Implement all instructions
+    // All "unofficial" opcodes, functionally identical to a NOP
+    uint8_t XXX();
 
-  // All "unofficial" opcodes, functionally identical to a NOP
-  uint8_t XXX();
+    // Pointer to a non-static member function, invoked like this:
+    //
+    //   (this->*instruction.addrmode)();
+    //
+    using Microcode = uint8_t (CPU::*)();
 
-  // Pointer to a non-static member function, invoked like this:
-  //
-  //   (this->*instruction.addrmode)();
-  //
-  using Microcode = uint8_t (CPU::*)();
+    struct Instruction
+    {
+        std::string name;
+        Microcode operate;
+        Microcode addrmode;
+        uint8_t cycles;
+    };
 
-  struct Instruction
-  {
-    std::string name;
-    Microcode operate;
-    Microcode addrmode;
-    uint8_t cycles;
-  };
+    static std::vector<Instruction> s_lookup;
 
-  static std::vector<Instruction> s_lookup;
+    // TODO: Populate lookup table
 
-  // TODO: Populate lookup table
+    std::shared_ptr<Bus> m_bus;
 
-  std::shared_ptr<Bus> m_bus;
+    // registers
+    uint8_t m_a;
+    uint8_t m_x;
+    uint8_t m_y;
 
-  // registers
-  uint8_t m_a;
-  uint8_t m_x;
-  uint8_t m_y;
+    // stack pointer
+    uint8_t m_sp;
 
-  // stack pointer
-  uint8_t m_sp;
+    // program counter
+    uint16_t m_pc;
 
-  // program counter
-  uint16_t m_pc;
+    // status register
+    uint8_t m_status;
 
-  // status register
-  uint8_t m_status;
+    // current opcode
+    uint8_t m_opcode;
 
-  // current opcode
-  uint8_t m_opcode;
-
-  // number of cycles remaining
-  uint8_t m_cycles;
+    // number of cycles remaining
+    uint8_t m_cycles;
 };

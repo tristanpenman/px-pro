@@ -16,9 +16,9 @@ include(FetchContent)
 # -----------------------------------------------------------------------------
 
 FetchContent_Declare(
-  glfw
-  GIT_REPOSITORY https://github.com/glfw/glfw.git
-  GIT_TAG 3.4
+    glfw
+    GIT_REPOSITORY https://github.com/glfw/glfw.git
+    GIT_TAG 3.4
 )
 FetchContent_MakeAvailable(glfw)
 
@@ -29,29 +29,29 @@ set(GLFW_DIR ${glfw_SOURCE_DIR}/include)
 # -----------------------------------------------------------------------------
 
 FetchContent_Declare(
-  imgui
-  GIT_REPOSITORY https://github.com/ocornut/imgui.git
-  GIT_TAG v1.91.0
+    imgui
+    GIT_REPOSITORY https://github.com/ocornut/imgui.git
+    GIT_TAG v1.91.0
 )
 FetchContent_MakeAvailable(imgui)
 
 set(IMGUI_DIR ${imgui_SOURCE_DIR})
 
 add_library(imgui
-  ${IMGUI_DIR}/imgui.cpp
-  ${IMGUI_DIR}/imgui_draw.cpp
-  ${IMGUI_DIR}/imgui_tables.cpp
-  ${IMGUI_DIR}/imgui_widgets.cpp
+    ${IMGUI_DIR}/imgui.cpp
+    ${IMGUI_DIR}/imgui_draw.cpp
+    ${IMGUI_DIR}/imgui_tables.cpp
+    ${IMGUI_DIR}/imgui_widgets.cpp
 
-  # Backends: GLFW + OpenGL2
-  ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp
-  ${IMGUI_DIR}/backends/imgui_impl_opengl2.cpp
+    # Backends: GLFW + OpenGL2
+    ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_opengl2.cpp
 )
 
 target_include_directories(imgui PUBLIC
-  ${IMGUI_DIR}
-  ${IMGUI_DIR}/backends
-  ${GLFW_DIR}
+    ${IMGUI_DIR}
+    ${IMGUI_DIR}/backends
+    ${GLFW_DIR}
 )
 
 # -----------------------------------------------------------------------------
@@ -71,7 +71,7 @@ add_executable(${PROJECT_NAME} ${PROJECT_SOURCES})
 target_compile_definitions(${PROJECT_NAME} PRIVATE "GL_SILENCE_DEPRECATION")
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
-  imgui
-  glfw
-  OpenGL::GL
+    imgui
+    glfw
+    OpenGL::GL
 )
