@@ -19,14 +19,14 @@ architecture rtl of cpu_core is
 begin
   u_t65: entity work.T65
     port map(
-      Mode => mode_s,         -- set the kind of processor we want
-      clk => clk,             -- wire up clock
-      enable => enable_s,     -- enable process
-      res_n => reset,         -- the _n suffix means active low (reset when 0)
-      A => a_t65,             -- 24-bit address
-      DI => data_in,          -- data input / split from bidirectional data bus
-      DO => data_out,         -- data output
-      R_W_n => rw_n           -- whether to read or write from the bus
+      Mode   => mode_s,    -- set the kind of processor we want
+      clk    => clk,       -- wire up clock
+      enable => enable_s,  -- enable process
+      res_n  => reset,     -- the _n suffix means active low (reset when 0)
+      A      => a_t65,     -- 24-bit address
+      DI     => data_in,   -- data input / split from bidirectional data bus
+      DO     => data_out,  -- data output
+      R_W_n  => rw_n       -- whether to read or write from the bus
     );
    
   -- only 65C816 uses highest 8 bits, we just want 16 bits

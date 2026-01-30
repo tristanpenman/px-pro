@@ -55,6 +55,14 @@ webtalk_impact.xml
 xaw2verilog.log
 **/ipcore_dir/coregen.log
 **/ipcore_dir/summary.log
+**/ipcore_dir/*.tcl
+**/ipcore_dir/*.cgp
+**/ipcore_dir/*.asy
+**/ipcore_dir/*.ncf
+**/ipcore_dir/*.sym
+**/ipcore_dir/*.vho
+**/ipcore_dir/*.xco
+**/ipcore_dir/*.tcl
 
 # project-wide generated files
 *.gise
