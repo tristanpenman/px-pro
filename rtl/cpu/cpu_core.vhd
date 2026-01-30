@@ -3,22 +3,32 @@ use ieee.std_logic_1164.all;
 
 entity cpu_core is
   port (
-    clk : in std_logic;
-    reset : in std_logic
+    clk      : in std_logic;
+    reset    : in std_logic;
+    data_in  : in std_logic_vector(7 downto 0);
+    addr     : out std_logic_vector(15 downto 0);
+    data_out : out std_logic_vector(7 downto 0);
+    rw_n     : out std_logic
   );
 end cpu_core;
 
 architecture rtl of cpu_core is
-  signal data_s   : std_logic_vector(7 downto 0) := "00000000";
-  signal enable_s : std_logic := '1';
-  signal mode_s   : std_logic_vector(1 downto 0) := "00"; -- plain 6502
+  constant enable_s : std_logic := '1';
+  constant mode_s   : std_logic_vector(1 downto 0) := "00"; -- plain 6502
+  signal a_t65      : std_logic_vector(23 downto 0);
 begin
   u_t65: entity work.T65
     port map(
-      Mode => mode_s,
-      res_n => reset,      -- the _n suffix means active low (reset when 0)
-      clk => clk,
-      enable => enable_s,
-      DI => data_s         -- data input / split from bidirectional data bus
+      Mode => mode_s,         -- set the kind of processor we want
+      clk => clk,             -- wire up clock
+      enable => enable_s,     -- enable process
+      res_n => reset,         -- the _n suffix means active low (reset when 0)
+      A => a_t65,             -- 24-bit address
+      DI => data_in,          -- data input / split from bidirectional data bus
+      DO => data_out,         -- data output
+      R_W_n => rw_n           -- whether to read or write from the bus
     );
+   
+  -- only 65C816 uses highest 8 bits, we just want 16 bits
+  addr <= a_t65(15 downto 0);
 end rtl;

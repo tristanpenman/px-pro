@@ -20,21 +20,45 @@ architecture rtl of px_pro is
     );
   end component;
 
+  -- constants
+  constant RESET  : std_logic := '1';
+
+  -- system signals
   signal clk_out1 : std_logic;
-  signal reset    : std_logic := '1';
+  
+  -- cpu signals
+  signal cpu_addr : std_logic_vector(15 downto 0);
+  signal cpu_di   : std_logic_vector(7 downto 0);
+  signal cpu_do   : std_logic_vector(7 downto 0);
+  signal cpu_rw_n : std_logic;
+  
+  -- temp (keep CPU and bus wired up)
+  attribute KEEP : string;
+  attribute KEEP of cpu_do : signal is "TRUE";
 begin
-  clock : clock_divider
+  u_clock : clock_divider
     port map (
-      -- Clock in ports
-      CLK_IN1 => clk,
-      -- Clock out ports
+      CLK_IN1  => clk,
       CLK_OUT1 => clk_out1
+    );
+
+  u_bus: entity work.sys_bus
+    port map(
+      clk      => clk_out1,
+      addr     => cpu_addr,
+      rw_n     => cpu_rw_n,
+      data_in  => cpu_do,
+      data_out => cpu_di
     );
 
   u_cpu: entity work.cpu_core
     port map(
-      clk => clk_out1,
-      reset => reset
+      clk      => clk_out1,
+      reset    => reset,
+      addr     => cpu_addr,
+      data_in  => cpu_di,
+      data_out => cpu_do,
+      rw_n     => cpu_rw_n
     );
 
   u_ppu: entity work.ppu_core
