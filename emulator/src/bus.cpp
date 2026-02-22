@@ -1,34 +1,45 @@
+#include <algorithm>
 #include <fstream>
 
 #include "bus.h"
 #include "ppu.h"
 
 Bus::Bus()
-  : m_ppu(std::make_unique<PPU>(m_ram))
+  : m_ppu(std::make_unique<PPU>())
 {
     // nothing here
 }
 
-uint8_t Bus::read(uint16_t addr)
+uint8_t Bus::read(const uint16_t addr) const
 {
+    if (addr <= 0x07FF) {
+        return m_ram[addr];
+    }
+
     if (addr >= 0x2000 && addr <= 0x2FFF) {
         return m_ppu->read(addr);
     }
 
-    return m_ram[addr];
+    if (addr >= 0x8000) {
+        return m_rom[addr - 0x8000];
+    }
+
+    return 0;
 }
 
-void Bus::write(uint16_t addr, uint8_t value)
+void Bus::write(const uint16_t addr, const uint8_t value)
 {
-    if (addr >= 0x2000 && addr <= 0x2FFF) {
-        m_ppu->write(addr, value);
+    if (addr <= 0x07FF) {
+        m_ram[addr] = value;
         return;
     }
 
-    m_ram[addr] = value;
+    if (addr >= 0x2000 && addr <= 0x2FFF) {
+        m_ppu->write(addr, value);
+    }
 }
 
-bool Bus::load(std::string path)
+bool Bus::load(const std::string &path)
 {
     std::ifstream fs(path, std::ios::binary);
 
@@ -36,7 +47,8 @@ bool Bus::load(std::string path)
         return false;
     }
 
-    fs.read(reinterpret_cast<char*>(m_ram), 0x10000);
+    std::ranges::fill(m_rom, 0);
+    fs.read(reinterpret_cast<char*>(m_rom), sizeof(m_rom));
 
-    return true;
+    return fs.good() || fs.gcount() > 0;
 }

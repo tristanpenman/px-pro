@@ -11,13 +11,14 @@ class Bus
 public:
     Bus();
 
-    uint8_t read(uint16_t addr);
+    uint8_t read(uint16_t addr) const;
     void write(uint16_t addr, uint8_t value);
 
-    bool load(std::string path);
+    bool load(const std::string &path);
 
 private:
     std::shared_ptr<PPU> m_ppu;
 
-    uint8_t m_ram[0x10000] = {};
+    uint8_t m_ram[0x0800] = {};
+    uint8_t m_rom[0x8000] = {};
 };
