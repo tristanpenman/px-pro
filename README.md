@@ -76,10 +76,10 @@ px-pro/
 │  └─ ...
 ├─ roms/
 │  ├─ bios/
-│  │  ├─ bios.asm
+│  │  ├─ bios.s
+│  │  ├─ bios.cfg
 │  │  ├─ bios.bin
-│  │  ├─ bios.coe                 # BRAM for ISE
-│  │  └─ Makefile                 # Makefile for BIOS, produces .coe file
+│  │  └─ Makefile                 # Build BIOS ROM for milestone 1
 │  └─ samples/
 │     └─ hello/                   # minimal PRG/CHR sample
 │        ├─ hello.cfg

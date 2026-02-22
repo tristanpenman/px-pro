@@ -93,6 +93,7 @@ a.out
 # Roms
 *.o
 *.bin
+*.coe
 
 # CMake
 build
