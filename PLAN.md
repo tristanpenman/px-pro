@@ -3,7 +3,7 @@
 ## FPGA
 
 - Simple processor, which is capable of addressing block RAM (**in progress**)
-  - Find a compatible 6502 core (**in progress**)
+  - ~~Find a compatible 6502 core~~
   - Test harness for simulator
   - Serial debug interface
 - Simple PPU clone (**in progress**)
@@ -25,10 +25,11 @@
 
 ## Emulator
 
-- CPU based NMOS 6502 (**in progress**)
-  - Registers
-  - Cycle Counter
-  - Status Flags
+- CPU based on NMOS 6502 (**in progress**)
+  - Understand basic functionality
+    - Registers
+    - Cycle Counter
+    - Status Flags
   - What happens when reset is triggered?
     - Initial state
       - Program counter
@@ -51,5 +52,3 @@
   - Step-by-step debugger
 - PPU (Custom)
   - TBD
-- Boot ROM
-  - Code up simple test ROM in ASM
