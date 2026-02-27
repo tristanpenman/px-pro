@@ -9,6 +9,7 @@
 #include "bus.h"
 #include "cpu.h"
 
+extern std::shared_ptr<Bus> g_bus;
 extern std::shared_ptr<CPU> g_cpu;
 
 const ImVec4 clear_color(0.1f, 0.18f, 0.24f, 1.00f);
@@ -18,12 +19,12 @@ static void glfw_error_callback(int error, const char* description)
     std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }
 
-void generate_ui(ImGuiIO& io)
+void generate_cpu_window(const ImGuiIO& io)
 {
     static float f = 0.0f;
     static int counter = 0;
 
-    ImGui::Begin("PX Pro");
+    ImGui::Begin("CPU");
 
     if (ImGui::Button("Step")) {
         g_cpu->step();
@@ -48,6 +49,43 @@ void generate_ui(ImGuiIO& io)
 
     ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
 
+    ImGui::End();
+}
+
+void generate_memory_window(uint16_t base_addr, size_t byte_count)
+{
+    ImGui::Begin("Memory");
+    ImGui::Text("Range: %04X - %04X", base_addr, static_cast<uint16_t>(base_addr + byte_count - 1));
+    ImGui::Separator();
+
+    // Scrollable region.
+    if (ImGui::BeginChild("memory_scroll_region", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar)) {
+        constexpr int bytes_per_row = 16;
+        const size_t row_count = (byte_count + bytes_per_row - 1) / bytes_per_row;
+
+        for (size_t row = 0; row < row_count; ++row) {
+            const auto row_addr = static_cast<uint16_t>(base_addr + row * bytes_per_row);
+
+            ImGui::Text("%04X:", row_addr);
+            ImGui::SameLine();
+
+            for (int col = 0; col < bytes_per_row; ++col) {
+                const size_t index = row * bytes_per_row + col;
+                if (index >= byte_count) {
+                    break;
+                }
+
+                const auto addr = static_cast<uint16_t>(base_addr + index);
+                const uint8_t value = g_bus->read(addr);
+
+                ImGui::Text("%02X", value);
+                if (col < bytes_per_row - 1) {
+                    ImGui::SameLine();
+                }
+            }
+        }
+    }
+    ImGui::EndChild();
     ImGui::End();
 }
 
@@ -100,7 +138,8 @@ int main_window()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        generate_ui(io);
+        generate_cpu_window(io);
+        generate_memory_window(0, 2048);
 
         // Rendering
         ImGui::Render();

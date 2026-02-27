@@ -8,7 +8,7 @@ This project depends on [Dear ImGui](https://github.com/ocornut/imgui) and [GLFW
 
 ## Build
 
-Usual CMake boilerlate:
+Usual CMake boilerplate:
 
 ```
 mkdir build
