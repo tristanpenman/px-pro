@@ -195,7 +195,7 @@ void CPU::step()
         m_cycles = instruction.cycles;
 
         // read from memory if necessary
-        (this->*instruction.addrmode)();
+        (this->*instruction.addr_mode)();
 
         // execute instruction
         (this->*instruction.operate)();

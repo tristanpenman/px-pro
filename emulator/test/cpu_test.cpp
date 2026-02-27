@@ -21,7 +21,7 @@ protected:
         cpu = std::make_unique<CPU>(bus);
     }
 
-    void WriteProgram(uint16_t start, std::initializer_list<uint8_t> program)
+    void WriteProgram(const uint16_t start, const std::initializer_list<uint8_t> program)
     {
         uint16_t addr = start;
         for (auto byte : program) {
@@ -30,13 +30,13 @@ protected:
         }
     }
 
-    void SetResetVector(uint16_t start)
+    void SetResetVector(const uint16_t start)
     {
         bus->write(kResetVector, static_cast<uint8_t>(start & 0x00FF));
         bus->write(kResetVector + 1, static_cast<uint8_t>((start & 0xFF00) >> 8));
     }
 
-    void SetIrqVector(uint16_t start)
+    void SetIrqVector(const uint16_t start)
     {
         bus->write(kIrqVector, static_cast<uint8_t>(start & 0x00FF));
         bus->write(kIrqVector + 1, static_cast<uint8_t>((start & 0xFF00) >> 8));

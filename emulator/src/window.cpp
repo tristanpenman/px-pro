@@ -12,16 +12,15 @@
 extern std::shared_ptr<Bus> g_bus;
 extern std::shared_ptr<CPU> g_cpu;
 
-const ImVec4 clear_color(0.1f, 0.18f, 0.24f, 1.00f);
+constexpr ImVec4 clear_color(0.1f, 0.18f, 0.24f, 1.00f);
 
-static void glfw_error_callback(int error, const char* description)
+static void glfw_error_callback(const int error, const char* description)
 {
     std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }
 
 void generate_cpu_window(const ImGuiIO& io)
 {
-    static float f = 0.0f;
     static int counter = 0;
 
     ImGui::Begin("CPU");
@@ -52,7 +51,7 @@ void generate_cpu_window(const ImGuiIO& io)
     ImGui::End();
 }
 
-void generate_memory_window(uint16_t base_addr, size_t byte_count)
+void generate_memory_window(const uint16_t base_addr, const size_t byte_count)
 {
     ImGui::Begin("Memory");
     ImGui::Text("Range: %04X - %04X", base_addr, static_cast<uint16_t>(base_addr + byte_count - 1));

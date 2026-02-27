@@ -14,7 +14,7 @@ class Bus;
 class CPU
 {
 public:
-    CPU(std::shared_ptr<Bus> bus);
+    explicit CPU(std::shared_ptr<Bus> bus);
 
     void reset();
     void step();
@@ -30,32 +30,32 @@ public:
         kNegative         = 1 << 7
     };
 
-    uint8_t a() const
+    [[nodiscard]] uint8_t a() const
     {
         return m_a;
     }
 
-    uint16_t pc() const
+    [[nodiscard]] uint16_t pc() const
     {
         return m_pc;
     }
 
-    uint8_t sp() const
+    [[nodiscard]] uint8_t sp() const
     {
         return m_sp;
     }
 
-    uint8_t status() const
+    [[nodiscard]] uint8_t status() const
     {
         return m_status;
     }
 
-    uint8_t x() const
+    [[nodiscard]] uint8_t x() const
     {
         return m_x;
     }
 
-    uint8_t y() const
+    [[nodiscard]] uint8_t y() const
     {
         return m_y;
     }
@@ -64,27 +64,27 @@ public:
     // Setters, primarily for testing purposes
     //
 
-    void setRegA(uint8_t a)
+    void setRegA(const uint8_t a)
     {
         m_a = a;
     }
 
-    void setRegX(uint8_t x)
+    void setRegX(const uint8_t x)
     {
         m_x = x;
     }
 
-    void setRegY(uint8_t y)
+    void setRegY(const uint8_t y)
     {
         m_y = y;
     }
 
-    void setStatus(uint8_t status)
+    void setStatus(const uint8_t status)
     {
         m_status = status;
     }
 
-    void setStatusFlag(Status flag, bool value)
+    void setStatusFlag(const Status flag, const bool value)
     {
         if (value) {
             m_status |= flag;
@@ -152,7 +152,7 @@ private:
     {
         std::string name;
         Microcode operate;
-        Microcode addrmode;
+        Microcode addr_mode;
         uint8_t cycles;
     };
 
