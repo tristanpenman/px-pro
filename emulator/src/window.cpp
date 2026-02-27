@@ -3,6 +3,7 @@
 #include <GLFW/glfw3.h>
 
 #include "imgui.h"
+#include "imgui_internal.h"
 #include "backends/imgui_impl_glfw.h"
 #include "backends/imgui_impl_opengl2.h"
 
@@ -19,7 +20,7 @@ static void glfw_error_callback(const int error, const char* description)
     std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }
 
-void generate_cpu_window(const ImGuiIO& io)
+void generate_cpu_window()
 {
     static int counter = 0;
 
@@ -45,8 +46,6 @@ void generate_cpu_window(const ImGuiIO& io)
     ImGui::Text("a = %02x", g_cpu->a());
     ImGui::Text("x = %02x", g_cpu->x());
     ImGui::Text("y = %02x", g_cpu->y());
-
-    ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
 
     ImGui::End();
 }
@@ -88,6 +87,25 @@ void generate_memory_window(const uint16_t base_addr, const size_t byte_count)
     ImGui::End();
 }
 
+void generate_status_bar(const ImGuiIO& io)
+{
+    ImGuiViewport* viewport = ImGui::GetMainViewport();
+    if (!viewport) {
+        return;
+    }
+
+    constexpr auto flags =
+          ImGuiWindowFlags_NoScrollbar
+        | ImGuiWindowFlags_NoScrollWithMouse
+        | ImGuiWindowFlags_NoSavedSettings
+        | ImGuiWindowFlags_NoNavFocus;
+
+    if (ImGui::BeginViewportSideBar("##MainStatusBar", viewport, ImGuiDir_Down, ImGui::GetFrameHeight() * 1.5f, flags)) {
+        ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
+        ImGui::End();
+    }
+}
+
 int main_window()
 {
     glfwSetErrorCallback(glfw_error_callback);
@@ -115,7 +133,7 @@ int main_window()
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO(); (void)io;
+    const ImGuiIO& io = ImGui::GetIO();
 
     // Style
     ImGui::StyleColorsDark();
@@ -137,8 +155,9 @@ int main_window()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        generate_cpu_window(io);
+        generate_cpu_window();
         generate_memory_window(0, 2048);
+        generate_status_bar(io);
 
         // Rendering
         ImGui::Render();
