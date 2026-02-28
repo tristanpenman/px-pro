@@ -1,5 +1,6 @@
 #include <iostream>
 #include <stdexcept>
+#include <utility>
 
 #include "bus.h"
 #include "cpu.h"
@@ -117,7 +118,22 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xC
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    { "INY", &CPU::INY, &CPU::IMP, 2 }, // 0xC8
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
 
     // row 0xD
     {},
@@ -138,27 +154,41 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xE
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    { "INX", &CPU::INX, &CPU::IMP, 2 }, // 0xE8
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
 
     // row 0xF
     {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
 };
 
 CPU::CPU(std::shared_ptr<Bus> bus)
-  : m_bus(bus)
+  : m_bus(std::move(bus))
 {
-
 }
 
 void CPU::reset()
 {
     // get address to set program counter to
-    uint16_t addr_abs = 0xFFFC;
+    constexpr uint16_t addr_reset = 0xFFFC;
 
     // program counter (16 bits)
-    uint16_t lo = m_bus->read(addr_abs + 0);
-    uint16_t hi = m_bus->read(addr_abs + 1);
-    m_pc = (hi << 8) | lo;
+    const uint16_t lo = m_bus->read(addr_reset + 0);
+    const uint16_t hi = m_bus->read(addr_reset + 1);
+    m_pc = hi << 8 | lo;
 
     // reset general registers (8-bit)
     m_a = 0;
@@ -180,8 +210,7 @@ void CPU::step()
     // check whether there are any cycles remaining on the current instruction
     if (m_cycles == 0) {
         // if not, read next opcode...
-        m_opcode = m_bus->read(m_pc);
-        m_pc++;
+        m_opcode = m_bus->read(m_pc++);
 
         // lookup instruction definition
         if (m_opcode >= s_lookup.size()) {
@@ -206,7 +235,7 @@ void CPU::step()
 
 // Addressing modes
 //
-// `IMP` - Implicit, <>
+// `IMP` - Implicit
 // `IMM` - Immediate, <8-bit constant>
 // `ZP0` - Zero Page, <8-bit addr>
 // `ZPX` - Zero Page X, <8-bit addr + X>
@@ -222,99 +251,147 @@ void CPU::step()
 // Implicit, <>
 uint8_t CPU::IMP()
 {
+    // fetched = a;
     return 0;
 }
 
 // Immediate, <8-bit constant>
 uint8_t CPU::IMM()
 {
-    auto value = m_bus->read(m_pc);
-    m_pc++;
-    return value;
+    // next fetch directly from instruction
+    m_addr_abs = m_pc++;
+    return 0;
 }
 
 // Zero Page, <8-bit addr>
 uint8_t CPU::ZP0()
 {
-    auto addr = m_bus->read(m_pc);
-    m_pc++;
-    return m_bus->read(addr);
+    // read absolute address
+    m_addr_abs = m_bus->read(m_pc++);
+    m_addr_abs &= 0x00FF;
+    return 0;
 }
 
 // Zero Page X, <8-bit addr + X>
 uint8_t CPU::ZPX()
 {
-    auto addr = (m_bus->read(m_pc) + m_x) & 0x00FF;
-    m_pc++;
-    return m_bus->read(addr);
+    // read absolute address, add x offset
+    m_addr_abs = m_bus->read(m_pc++) + m_x;
+    m_addr_abs &= 0x00FF;
+    return 0;
 }
 
 // Zero Page Y, <8-bit addr + Y>
 uint8_t CPU::ZPY()
 {
-    auto addr = (m_bus->read(m_pc) + m_y) & 0x00FF;
-    m_pc++;
-    return m_bus->read(addr);
+    // read absolute address, add y offset
+    m_addr_abs = m_bus->read(m_pc++) + m_y;
+    m_addr_abs &= 0x00FF;
+    return 0;
 }
 
 // Relative, <8-bit signed + PC + 2>
 uint8_t CPU::REL()
 {
-    m_pc++;
-    auto addr = static_cast<uint16_t>(m_pc)
-    + static_cast<int8_t>(m_bus->read(m_pc - 1));
-    return m_bus->read(addr);
+    // read relative address
+    const auto addr = m_bus->read(m_pc++);
+    // extend to 16-bit two's complement
+    m_addr_rel = addr & 0x80 ? addr | 0xFF00 : addr;
+    return 0;
 }
 
 // Absolute, <16-bit addr>
 uint8_t CPU::ABS()
 {
-    auto addr = m_bus->read(m_pc) + (m_bus->read(m_pc + 1) << 8);
-    m_pc += 2;
-    return m_bus->read(addr);
+    // read 16-bit addr
+    const auto lo = m_bus->read(m_pc++);
+    const auto hi = m_bus->read(m_pc++);
+    m_addr_abs = hi << 8 | lo;
+    return 0;
 }
 
 // Absolute X, <16-bit addr + X>
 uint8_t CPU::ABX()
 {
-    auto addr = m_bus->read(m_pc) + (m_bus->read(m_pc + 1) << 8) + m_x;
-    m_pc += 2;
-    return m_bus->read(addr);
+    // read 16-bit addr
+    const auto lo = m_bus->read(m_pc++);
+    const auto hi = m_bus->read(m_pc++);
+    m_addr_abs = hi << 8 | lo;
+    m_addr_abs += m_x;
+
+    // change of page requires an additional cycle
+    if ((m_addr_abs & 0xFF00) != hi << 8) {
+        return 1;
+    }
+
+    return 0;
 }
 
 // Absolute Y, <16-bit addr + Y>
 uint8_t CPU::ABY()
 {
-    auto addr = m_bus->read(m_pc) + (m_bus->read(m_pc + 1) << 8) + m_y;
-    m_pc += 2;
-    return m_bus->read(addr);
+    // read 16-bit addr
+    const auto lo = m_bus->read(m_pc++);
+    const auto hi = m_bus->read(m_pc++);
+    m_addr_abs = hi << 8 | lo;
+    m_addr_abs += m_y;
+
+    // change of page requires an additional cycle
+    if ((m_addr_abs & 0xFF00) != hi << 8) {
+        return 1;
+    }
+
+    return 0;
 }
 
 // Indirect <16-bit addr ptr>
 uint8_t CPU::IND()
 {
-    auto addr = m_bus->read(m_pc) + (m_bus->read(m_pc + 1) << 8);
-    m_pc += 2;
-    auto ptr = m_bus->read(addr) + (m_bus->read(addr + 1) << 8);
-    return m_bus->read(ptr);
+    // read 16-bit ptr
+    const auto lo = m_bus->read(m_pc++);
+    const auto hi = m_bus->read(m_pc++);
+    const auto ptr = hi << 8 | lo;
+
+    if (lo == 0x00FF) {
+        // Simulate page boundary hardware bug
+        m_addr_abs = m_bus->read(ptr & 0x00FF) << 8 | m_bus->read(ptr);
+    } else {
+        // Normal behavior
+        m_addr_abs = m_bus->read(ptr + 1) << 8 | m_bus->read(ptr);
+    }
+
+    return 0;
 }
 
 // Indexed indirect X, <8-bit table addr + X>
 uint8_t CPU::IZX()
 {
-    auto addr = (m_bus->read(m_pc) + m_x) & 0x00FF;
-    m_pc++;
-    auto ptr = m_bus->read(addr) + (m_bus->read((addr + 1) & 0x00FF) << 8);
-    return m_bus->read(ptr);
+    const uint16_t base = m_bus->read(m_pc++);
+    const uint16_t lo = m_bus->read(static_cast<uint16_t>(base + static_cast<uint16_t>(m_x)) & 0x00FF);
+    const uint16_t hi = m_bus->read(static_cast<uint16_t>(base + static_cast<uint16_t>(m_x) + 1) & 0x00FF);
+
+    m_addr_abs = hi << 8 | lo;
+
+    return 0;
 }
 
 // Indexed indirect Y, <8-bit table addr + Y>
 uint8_t CPU::IZY()
 {
-    auto addr = m_bus->read(m_pc);
-    m_pc++;
-    auto ptr = m_bus->read(addr) + (m_bus->read((addr + 1) & 0x00FF) << 8);
-    return m_bus->read(ptr + m_y);
+    const uint16_t base = m_bus->read(m_pc++);
+
+    const auto lo = m_bus->read(base & 0x00FF);
+    const auto hi = m_bus->read(base + 1 & 0x00FF);
+
+    m_addr_abs = hi << 8 | lo;
+    m_addr_abs += m_y;
+
+    // change of page requires an additional cycle
+    if ((m_addr_abs & 0xFF00) != hi << 8) {
+        return 1;
+    }
+
+    return 0;
 }
 
 // Instructions
@@ -338,22 +415,51 @@ uint8_t CPU::BVS()
 
 uint8_t CPU::CLD()
 {
+    setStatusFlag(kDecimal, false);
+    return 0;
+}
+
+uint8_t CPU::INY()
+{
+    m_y++;
+    setStatusFlag(kZero, m_y == 0x00);
+    setStatusFlag(kNegative, m_y & 0x80);
+    return 0;
+}
+
+uint8_t CPU::INX()
+{
+    m_x++;
+    setStatusFlag(kZero, m_x == 0x00);
+    setStatusFlag(kNegative, m_x & 0x80);
     return 0;
 }
 
 uint8_t CPU::LDA()
 {
-    return 0;
+    m_a = fetch();
+    setStatusFlag(kZero, m_a == 0);
+    setStatusFlag(kNegative, m_a & 0x80); // high bit set = negative
+    // fetch adds one cycle
+    return 1;
 }
 
 uint8_t CPU::LDX()
 {
-    return 0;
+    m_x = fetch();
+    setStatusFlag(kZero, m_x == 0);
+    setStatusFlag(kNegative, m_x & 0x80); // high bit set = negative
+    // fetch adds one cycle
+    return 1;
 }
 
 uint8_t CPU::LDY()
 {
-    return 0;
+    m_y = fetch();
+    setStatusFlag(kZero, m_y == 0);
+    setStatusFlag(kNegative, m_y & 0x80); // high bit set = negative
+    // fetch adds one cycle
+    return 1;
 }
 
 uint8_t CPU::ORA()
@@ -363,15 +469,26 @@ uint8_t CPU::ORA()
 
 uint8_t CPU::SEI()
 {
+    setStatusFlag(kInterruptDisable, true);
     return 0;
 }
 
 uint8_t CPU::TXS()
 {
+    setRegSP(m_x);
     return 0;
 }
 
 uint8_t CPU::XXX()
 {
     return 0;
+}
+
+uint8_t CPU::fetch()
+{
+    if (s_lookup[m_opcode].addr_mode != &CPU::IMP) {
+        m_fetched = m_bus->read(m_addr_abs);
+    }
+
+    return m_fetched;
 }

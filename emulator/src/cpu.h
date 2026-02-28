@@ -69,6 +69,11 @@ public:
         m_a = a;
     }
 
+    void setRegSP(const uint8_t sp)
+    {
+        m_sp = sp;
+    }
+
     void setRegX(const uint8_t x)
     {
         m_x = x;
@@ -107,7 +112,7 @@ private:
     // `ABY` - Absolute Y, <16-bit addr + Y>
     // `IND` - Indirect <16-bit addr ptr>
     // `IZX` - Indexed indirect X, <8-bit table addr + X>
-    // `IZY` - Indexed indirect Y, <8-bit table addr + Y>
+    // `IZY` - Indexed indirect Y, <8-bit table addr> + Y
     //
     uint8_t IMP(); uint8_t IMM();
     uint8_t ZP0(); uint8_t ZPX();
@@ -115,8 +120,6 @@ private:
     uint8_t ABS(); uint8_t ABX();
     uint8_t ABY(); uint8_t IND();
     uint8_t IZX(); uint8_t IZY();
-
-    // TODO: Implement addressing modes
 
     // Instructions
     //
@@ -142,9 +145,11 @@ private:
     // All "unofficial" opcodes, functionally identical to a NOP
     uint8_t XXX();
 
+    uint8_t fetch();
+
     // Pointer to a non-static member function, invoked like this:
     //
-    //   (this->*instruction.addrmode)();
+    //   (this->*instruction.addr_mode)();
     //
     using Microcode = uint8_t (CPU::*)();
 
@@ -161,22 +166,21 @@ private:
     std::shared_ptr<Bus> m_bus;
 
     // registers
-    uint8_t m_a;
-    uint8_t m_x;
-    uint8_t m_y;
-
-    // stack pointer
-    uint8_t m_sp;
-
-    // program counter
-    uint16_t m_pc;
-
-    // status register
-    uint8_t m_status;
+    uint8_t m_a{};
+    uint8_t m_x{};
+    uint8_t m_y{};
+    uint8_t m_sp{};
+    uint16_t m_pc{};
+    uint8_t m_status{};
 
     // current opcode
-    uint8_t m_opcode;
+    uint8_t m_opcode{};
 
     // number of cycles remaining
-    uint8_t m_cycles;
+    uint8_t m_cycles{};
+
+    // addressing internals
+    uint16_t m_addr_abs = 0x0000; // All used memory addresses end up in here
+	uint16_t m_addr_rel = 0x00;   // Represents absolute address following a branch
+    uint8_t m_fetched;
 };
