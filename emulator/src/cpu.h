@@ -182,5 +182,5 @@ private:
     // addressing internals
     uint16_t m_addr_abs = 0x0000; // All used memory addresses end up in here
 	uint16_t m_addr_rel = 0x00;   // Represents absolute address following a branch
-    uint8_t m_fetched;
+    uint8_t m_fetched{};
 };

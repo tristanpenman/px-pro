@@ -119,7 +119,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    {},
+    { "STA", &CPU::STA, &CPU::ABY, 5 }, // 0x99
     { "TXS", &CPU::TXS, &CPU::IMP, 2 }, // 0x9A
     {},
     {},
@@ -320,7 +320,7 @@ void CPU::step()
 // Implicit, <>
 uint8_t CPU::IMP()
 {
-    // fetched = a;
+    m_fetched = 0;
     return 0;
 }
 
@@ -444,7 +444,7 @@ uint8_t CPU::IZX()
     return 0;
 }
 
-// Indexed indirect Y, <8-bit table addr + Y>
+// Indexed indirect Y, <8-bit table addr> + Y
 uint8_t CPU::IZY()
 {
     const uint16_t base = m_bus->read(m_pc++);
