@@ -22,30 +22,50 @@ static void glfw_error_callback(const int error, const char* description)
 
 void generate_cpu_window()
 {
-    static int counter = 0;
+    static int step = 0;
 
     ImGui::Begin("CPU");
 
     if (ImGui::Button("Step")) {
         g_cpu->step();
-        counter++;
+        step++;
     }
 
     ImGui::SameLine();
 
     if (ImGui::Button("Reset")) {
         g_cpu->reset();
-        counter = 0;
+        step = 0;
     }
 
-    ImGui::Text("counter = %d", counter);
+    ImGui::Text("step = %d", step);
 
-    ImGui::Text("pc = %04x", g_cpu->pc());
-    ImGui::Text("sp = %02x", g_cpu->sp());
+    {
+        const float pY = ImGui::GetCursorPosY();
+        ImGui::SetCursorPosY(pY + 15.0f);
 
-    ImGui::Text("a = %02x", g_cpu->a());
-    ImGui::Text("x = %02x", g_cpu->x());
-    ImGui::Text("y = %02x", g_cpu->y());
+        // registers
+        ImGui::Text("pc = %04x", g_cpu->pc());
+        ImGui::Text("sp = %02x", g_cpu->sp());
+        ImGui::Text("a = %02x", g_cpu->a());
+        ImGui::Text("x = %02x", g_cpu->x());
+        ImGui::Text("y = %02x", g_cpu->y());
+    }
+
+    {
+        const float pY = ImGui::GetCursorPosY();
+        ImGui::SetCursorPosY(pY + 15.0f);
+
+        // status
+        ImGui::Text("C = %d", g_cpu->status() & CPU::kCarry ? 1 : 0);
+        ImGui::Text("Z = %d", g_cpu->status() & CPU::kZero ? 1 : 0);
+        ImGui::Text("I = %d", g_cpu->status() & CPU::kInterruptDisable ? 1 : 0);
+        ImGui::Text("D = %d", g_cpu->status() & CPU::kDecimal ? 1 : 0);
+        ImGui::Text("B = %d", g_cpu->status() & CPU::kBreak ? 1 : 0);
+        ImGui::Text("1 = %d", g_cpu->status() & CPU::kUnused ? 1 : 0);
+        ImGui::Text("V = %d", g_cpu->status() & CPU::kOverflow ? 1 : 0);
+        ImGui::Text("N = %d", g_cpu->status() & CPU::kNegative ? 1 : 0);
+    }
 
     ImGui::End();
 }
