@@ -50,14 +50,16 @@ void generate_cpu_window()
     ImGui::End();
 }
 
-void generate_memory_window(const uint16_t base_addr, const size_t byte_count)
+void generate_memory_window(const char *name, const uint16_t base_addr, const size_t byte_count)
 {
-    ImGui::Begin("Memory");
+    ImGui::Begin(name);
     ImGui::Text("Range: %04X - %04X", base_addr, static_cast<uint16_t>(base_addr + byte_count - 1));
     ImGui::Separator();
 
-    // Scrollable region.
-    if (ImGui::BeginChild("memory_scroll_region", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar)) {
+    constexpr auto flags = ImGuiWindowFlags_HorizontalScrollbar;
+
+    // Scrollable region
+    if (ImGui::BeginChild("memory_scroll_region", ImVec2(0, 0), true, flags)) {
         constexpr int bytes_per_row = 16;
         const size_t row_count = (byte_count + bytes_per_row - 1) / bytes_per_row;
 
@@ -156,7 +158,8 @@ int main_window()
         ImGui::NewFrame();
 
         generate_cpu_window();
-        generate_memory_window(0, 2048);
+        generate_memory_window("RAM", 0, 0x0800);
+        generate_memory_window("ROM", 0x8000, 0x8000);
         generate_status_bar(io);
 
         // Rendering

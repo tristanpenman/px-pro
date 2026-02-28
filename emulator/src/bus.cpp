@@ -2,6 +2,9 @@
 #include <fstream>
 
 #include "bus.h"
+
+#include <iostream>
+
 #include "ppu.h"
 
 Bus::Bus()
@@ -20,8 +23,16 @@ uint8_t Bus::read(const uint16_t addr) const
         return m_ppu->read(addr);
     }
 
-    if (addr >= 0x8000) {
+    if (addr >= 0x8000 && addr <= 0x87FF) {
         return m_rom[addr - 0x8000];
+    }
+
+    if (addr == 0xFFFC) {
+        return 0x00;
+    }
+
+    if (addr == 0xFFFD) {
+        return 0x80;
     }
 
     return 0;
@@ -42,8 +53,8 @@ void Bus::write(const uint16_t addr, const uint8_t value)
 bool Bus::load(const std::string &path)
 {
     std::ifstream fs(path, std::ios::binary);
-
-    if (!fs.is_open()) {
+    if (!fs.good()) {
+        std::cout << "Failed to open " << path << std::endl;
         return false;
     }
 
