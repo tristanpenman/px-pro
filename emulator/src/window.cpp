@@ -1,4 +1,6 @@
 #include <cstdio>
+#include <exception>
+#include <string>
 
 #include <GLFW/glfw3.h>
 
@@ -23,12 +25,32 @@ static void glfw_error_callback(const int error, const char* description)
 void generate_cpu_window()
 {
     static int step = 0;
+    static bool halted = false;
+    static std::string error_message;
 
     ImGui::Begin("CPU");
 
+    bool disabled = false;
+    if (halted) {
+        ImGui::BeginDisabled();
+        disabled = true;
+    }
+
     if (ImGui::Button("Step")) {
-        g_cpu->step();
-        step++;
+        try {
+            g_cpu->step();
+            step++;
+        } catch (const std::exception& ex) {
+            halted = true;
+            error_message = ex.what();
+        } catch (...) {
+            halted = true;
+            error_message = "Unknown error while processing instruction";
+        }
+    }
+
+    if (disabled) {
+        ImGui::EndDisabled();
     }
 
     ImGui::SameLine();
@@ -36,9 +58,18 @@ void generate_cpu_window()
     if (ImGui::Button("Reset")) {
         g_cpu->reset();
         step = 0;
+        halted = false;
+        error_message.clear();
     }
 
     ImGui::Text("step = %d", step);
+
+    if (halted) {
+        ImGui::Spacing();
+        ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "CPU halted due to exception");
+        ImGui::TextWrapped("Error: %s", error_message.c_str());
+        ImGui::TextWrapped("Reset the CPU to continue.");
+    }
 
     {
         const float pY = ImGui::GetCursorPosY();

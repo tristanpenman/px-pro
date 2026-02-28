@@ -1,5 +1,6 @@
 #include <iostream>
 #include <stdexcept>
+#include <sstream>
 #include <utility>
 
 #include "bus.h"
@@ -274,11 +275,19 @@ void CPU::step()
 
         // lookup instruction definition
         if (m_opcode >= s_lookup.size()) {
-            throw std::runtime_error("unsupported opcode");
+            std::stringstream ss;
+            ss << "opcode 0x" << std::hex << static_cast<int>(m_opcode) << " out of range";
+            throw std::runtime_error(ss.str());
         }
 
         const auto &instruction = s_lookup[m_opcode];
         std::cout << instruction.name << std::endl;
+
+        if (!instruction.addr_mode || !instruction.operate) {
+            std::stringstream ss;
+            ss << "opcode 0x" << std::hex << static_cast<int>(m_opcode) << " not implemented";
+            throw std::runtime_error(ss.str());
+        }
 
         // how many cycles should this instruction take?
         m_cycles = instruction.cycles;
