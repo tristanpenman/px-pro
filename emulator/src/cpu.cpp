@@ -34,13 +34,43 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
 
     // row 0x4
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    { "JMP", &CPU::JMP, &CPU::ABS, 3 }, // 0x4C
+    {},
+    {},
+    {},
 
     // row 0x5
     {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
 
     // row 0x6
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    { "JMP", &CPU::JMP, &CPU::IND, 5 }, // 0x6C
+    {},
+    {},
+    {},
 
     // row 0x7
     { "BVS", &CPU::BVS, &CPU::REL, 2 /**/ }, // 0x70
@@ -61,7 +91,22 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0x8
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    { "STA", &CPU::STA, &CPU::ABS, 4 }, // 0x8D
+    {},
+    {},
 
     // row 0x9
     {},
@@ -77,14 +122,14 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     { "TXS", &CPU::TXS, &CPU::IMP, 2 }, // 0x9A
     {},
     {},
-    {},
+    { "STA", &CPU::STA, &CPU::ABX, 5 }, // 0x9D
     {},
     {},
 
     // row 0xA
-    {}, // 0xA0
+    { "LDY", &CPU::LDY, &CPU::IMM, 2 }, // 0xA0
     { "LDA", &CPU::LDA, &CPU::IZX, 6 }, // 0xA1
-    {}, // 0xA2
+    { "LDX", &CPU::LDX, &CPU::IMM, 2 }, // 0xA2
     {}, // 0xA3
     { "LDY", &CPU::LDY, &CPU::ZP0, 3 }, // 0xA4
     { "LDA", &CPU::LDA, &CPU::ZP0, 3 }, // 0xA5
@@ -136,7 +181,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xD
-    {},
+    { "BNE", &CPU::BNE, &CPU::REL, 2 }, // 0xD0
     {},
     {},
     {},
@@ -154,7 +199,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xE
-    {},
+    { "CPX", &CPU::CPX, &CPU::IMM, 2 },
     {},
     {},
     {},
@@ -172,7 +217,22 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xF
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
+    { "BEQ", &CPU::BEQ, &CPU::REL, 2 },
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {}
 };
 
 CPU::CPU(std::shared_ptr<Bus> bus)
@@ -403,6 +463,40 @@ uint8_t CPU::ASL()
     return 0;
 }
 
+uint8_t CPU::BEQ()
+{
+    if (m_status & kZero) {
+        m_cycles++;
+        m_addr_abs = m_pc + m_addr_rel;
+
+        // check for page change
+        if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
+            m_cycles++;
+        }
+
+        // new pc
+        m_pc = m_addr_abs;
+    }
+    return 0;
+}
+
+uint8_t CPU::BNE()
+{
+    if (!(m_status & kZero)) {
+        m_cycles++;
+        m_addr_abs = m_pc + m_addr_rel;
+
+        // check for page change
+        if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
+            m_cycles++;
+        }
+
+        // new pc
+        m_pc = m_addr_abs;
+    }
+    return 0;
+}
+
 uint8_t CPU::BRK()
 {
     return 0;
@@ -419,6 +513,30 @@ uint8_t CPU::CLD()
     return 0;
 }
 
+uint8_t CPU::CMP()
+{
+    const auto fetched = fetch();
+    const uint16_t temp = static_cast<uint16_t>(m_a) - static_cast<uint16_t>(fetched);
+    // update status
+    setStatusFlag(kCarry, m_a >= fetched);
+    setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
+    setStatusFlag(kNegative, temp & 0x0080);
+    // fetch adds one cycle
+    return 1;
+}
+
+uint8_t CPU::CPX()
+{
+    const auto fetched = fetch();
+    const uint16_t temp = static_cast<uint16_t>(m_x) - static_cast<uint16_t>(fetched);
+    // update status
+    setStatusFlag(kCarry, m_x >= fetched);
+    setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
+    setStatusFlag(kNegative, temp & 0x0080);
+    // fetch adds one cycle
+    return 1;
+}
+
 uint8_t CPU::INY()
 {
     m_y++;
@@ -432,6 +550,12 @@ uint8_t CPU::INX()
     m_x++;
     setStatusFlag(kZero, m_x == 0x00);
     setStatusFlag(kNegative, m_x & 0x80);
+    return 0;
+}
+
+uint8_t CPU::JMP()
+{
+    m_pc = m_addr_abs;
     return 0;
 }
 
@@ -470,6 +594,12 @@ uint8_t CPU::ORA()
 uint8_t CPU::SEI()
 {
     setStatusFlag(kInterruptDisable, true);
+    return 0;
+}
+
+uint8_t CPU::STA()
+{
+    m_bus->write(m_addr_abs, m_a);
     return 0;
 }
 
