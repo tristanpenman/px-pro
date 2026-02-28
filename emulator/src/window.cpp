@@ -26,6 +26,7 @@ void generate_cpu_window()
 {
     static int step = 0;
     static bool halted = false;
+    static bool running = false;
     static std::string error_message;
 
     ImGui::Begin("CPU");
@@ -49,6 +50,28 @@ void generate_cpu_window()
         }
     }
 
+    ImGui::SameLine();
+
+    if (ImGui::Button(running ? "Stop" : "Run")) {
+        running = !running;
+    }
+
+    if (running && !halted) {
+        try {
+            constexpr int kRunStepsPerFrame = 1;
+            for (int i = 0; i < kRunStepsPerFrame; ++i) {
+                g_cpu->step();
+            }
+            step += kRunStepsPerFrame;
+        } catch (const std::exception& ex) {
+            halted = true;
+            error_message = ex.what();
+        } catch (...) {
+            halted = true;
+            error_message = "Unknown error while processing instruction";
+        }
+    }
+
     if (disabled) {
         ImGui::EndDisabled();
     }
@@ -57,6 +80,7 @@ void generate_cpu_window()
 
     if (ImGui::Button("Reset")) {
         g_cpu->reset();
+        running = false;
         step = 0;
         halted = false;
         error_message.clear();
