@@ -281,7 +281,6 @@ void CPU::step()
         }
 
         const auto &instruction = s_lookup[m_opcode];
-        std::cout << instruction.name << std::endl;
 
         if (!instruction.addr_mode || !instruction.operate) {
             std::stringstream ss;
@@ -293,10 +292,16 @@ void CPU::step()
         m_cycles = instruction.cycles;
 
         // read from memory if necessary
-        (this->*instruction.addr_mode)();
+        bool extraCycle = (this->*instruction.addr_mode)();
 
         // execute instruction
-        (this->*instruction.operate)();
+        extraCycle &= (this->*instruction.operate)();
+
+        if (extraCycle) {
+            m_cycles++;
+        }
+
+        setStatusFlag(kUnused, true);
     }
 
     m_cycles--;
@@ -486,42 +491,38 @@ uint8_t CPU::ASL()
 
 uint8_t CPU::BEQ()
 {
-    int8_t cycles = 0;
-
     if (m_status & kZero) {
-        cycles++;
+        m_cycles++;
         m_addr_abs = m_pc + m_addr_rel;
 
         // check for page change
         if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
-            cycles++;
+            m_cycles++;
         }
 
         // new pc
         m_pc = m_addr_abs;
     }
 
-    return cycles;
+    return 0;
 }
 
 uint8_t CPU::BNE()
 {
-    int8_t cycles = 0;
-
     if (!(m_status & kZero)) {
-        cycles++;
+        m_cycles++;
         m_addr_abs = m_pc + m_addr_rel;
 
         // check for page change
         if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
-            cycles++;
+            m_cycles++;
         }
 
         // new pc
         m_pc = m_addr_abs;
     }
 
-    return cycles;
+    return 0;
 }
 
 uint8_t CPU::BRK()
@@ -548,22 +549,20 @@ uint8_t CPU::BRK()
 
 uint8_t CPU::BVS()
 {
-    int8_t cycles = 0;
-
     if (m_status & kOverflow) {
-        cycles++;
+        m_cycles++;
         m_addr_abs = m_pc + m_addr_rel;
 
         // check for page change
         if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
-            cycles++;
+            m_cycles++;
         }
 
         // new pc
         m_pc = m_addr_abs;
     }
 
-    return cycles;
+    return 0;
 }
 
 uint8_t CPU::CLD()
