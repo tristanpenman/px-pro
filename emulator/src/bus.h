@@ -22,4 +22,10 @@ private:
 
     uint8_t m_ram[0x0800] = {};
     uint8_t m_rom[0x8000] = {};
+
+    // reset vector
+    uint8_t m_res[0x02] = { 0x00, 0x80 };
+
+    // irq vector
+    uint8_t m_irq[0x02] = { 0x00, 0x00 };
 };

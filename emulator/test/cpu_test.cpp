@@ -1,5 +1,7 @@
-#include <initializer_list>
 #include <memory>
+#include <optional>
+#include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -7,24 +9,50 @@
 #include "cpu.h"
 
 namespace {
-constexpr uint16_t kProgramStart = 0x8000;
-constexpr uint16_t kResetVector = 0xFFFC;
-constexpr uint16_t kIrqVector = 0xFFFE;
+    constexpr uint16_t kProgramStart = 0x0080;
+    constexpr uint16_t kResetVector = 0xFFFC;
+    constexpr uint16_t kIrqVector = 0xFFFE;
 }
 
 class CpuTest : public ::testing::Test
 {
 protected:
+    struct CpuState
+    {
+        std::optional<uint8_t> a;
+        std::optional<uint8_t> x;
+        std::optional<uint8_t> y;
+        std::optional<uint8_t> sp;
+        std::optional<uint16_t> pc;
+        std::optional<uint8_t> status;
+    };
+
+    struct MemoryCell
+    {
+        uint16_t addr;
+        uint8_t value;
+    };
+
+    struct OpcodeTestCase
+    {
+        std::string name;
+        std::vector<uint8_t> opcode;
+        CpuState pre_cpu;
+        std::vector<MemoryCell> pre_memory;
+        CpuState post_cpu;
+        std::vector<MemoryCell> post_memory;
+    };
+
     void SetUp() override
     {
         bus = std::make_shared<Bus>();
         cpu = std::make_unique<CPU>(bus);
     }
 
-    void WriteProgram(const uint16_t start, const std::initializer_list<uint8_t> program)
+    void WriteProgram(const uint16_t start, const std::vector<uint8_t>& program)
     {
         uint16_t addr = start;
-        for (auto byte : program) {
+        for (const auto byte : program) {
             bus->write(addr, byte);
             addr++;
         }
@@ -46,6 +74,85 @@ protected:
     {
         cpu->reset();
         cpu->step();
+    }
+
+    void ApplyCpuState(const CpuState &state)
+    {
+        if (state.a.has_value()) {
+            cpu->setRegA(*state.a);
+        }
+
+        if (state.x.has_value()) {
+            cpu->setRegX(*state.x);
+        }
+
+        if (state.y.has_value()) {
+            cpu->setRegY(*state.y);
+        }
+
+        if (state.sp.has_value()) {
+            cpu->setRegSP(*state.sp);
+        }
+
+        if (state.status.has_value()) {
+            cpu->setStatus(*state.status);
+        }
+    }
+
+    void ExpectCpuState(const CpuState &state) const
+    {
+        if (state.a.has_value()) {
+            EXPECT_EQ(cpu->a(), *state.a);
+        }
+
+        if (state.x.has_value()) {
+            EXPECT_EQ(cpu->x(), *state.x);
+        }
+
+        if (state.y.has_value()) {
+            EXPECT_EQ(cpu->y(), *state.y);
+        }
+
+        if (state.sp.has_value()) {
+            EXPECT_EQ(cpu->sp(), *state.sp);
+        }
+
+        if (state.pc.has_value()) {
+            EXPECT_EQ(cpu->pc(), *state.pc);
+        }
+
+        if (state.status.has_value()) {
+            EXPECT_EQ(cpu->status(), *state.status);
+        }
+    }
+
+    void WriteMemory(const std::vector<MemoryCell> &cells)
+    {
+        for (const auto &[addr, value] : cells) {
+            bus->write(addr, value);
+        }
+    }
+
+    void ExpectMemory(const std::vector<MemoryCell> &cells) const
+    {
+        for (const auto &[addr, value] : cells) {
+            EXPECT_EQ(bus->read(addr), value);
+        }
+    }
+
+    void RunOpcodeTestCase(const OpcodeTestCase &test_case)
+    {
+        SetResetVector(kProgramStart);
+        WriteProgram(kProgramStart, test_case.opcode);
+        WriteMemory(test_case.pre_memory);
+
+        cpu->reset();
+        ApplyCpuState(test_case.pre_cpu);
+        cpu->step();
+
+        SCOPED_TRACE(test_case.name);
+        ExpectCpuState(test_case.post_cpu);
+        ExpectMemory(test_case.post_memory);
     }
 
     std::shared_ptr<Bus> bus;
@@ -78,8 +185,8 @@ TEST_F(CpuTest, LdxZeroPageLoadsRegister)
 TEST_F(CpuTest, LdyAbsoluteLoadsRegister)
 {
     SetResetVector(kProgramStart);
-    WriteProgram(kProgramStart, { 0xAC, 0x34, 0x12 });
-    bus->write(0x1234, 0x81);
+    WriteProgram(kProgramStart, { 0xAC, 0x23, 0x01 });
+    bus->write(0x0123, 0x81);
 
     ResetAndStep();
 
@@ -89,27 +196,23 @@ TEST_F(CpuTest, LdyAbsoluteLoadsRegister)
 
 TEST_F(CpuTest, OraZeroPageCombinesWithAccumulator)
 {
-    SetResetVector(kProgramStart);
-    WriteProgram(kProgramStart, { 0x05, 0x20 });
-    bus->write(0x0020, 0xF0);
-
-    cpu->reset();
-    cpu->setRegA(0x0F);
-    cpu->step();
-
-    EXPECT_EQ(cpu->a(), 0xFF);
+    RunOpcodeTestCase({
+        .name = "ORA $20",
+        .opcode = { 0x05, 0x20 },
+        .pre_cpu = { .a = 0x0F },
+        .pre_memory = { { .addr = 0x0020, .value = 0xF0 } },
+        .post_cpu = { .a = 0xFF, .pc = kProgramStart + 2 },
+    });
 }
 
 TEST_F(CpuTest, TxsTransfersXToStackPointer)
 {
-    SetResetVector(kProgramStart);
-    WriteProgram(kProgramStart, { 0x9A });
-
-    cpu->reset();
-    cpu->setRegX(0xCC);
-    cpu->step();
-
-    EXPECT_EQ(cpu->sp(), 0xCC);
+    RunOpcodeTestCase({
+        .name = "TXS",
+        .opcode = { 0x9A },
+        .pre_cpu = { .x = 0xCC },
+        .post_cpu = { .sp = 0xCC, .pc = kProgramStart + 1 },
+    });
 }
 
 TEST_F(CpuTest, SeiSetsInterruptDisableFlag)
@@ -124,26 +227,22 @@ TEST_F(CpuTest, SeiSetsInterruptDisableFlag)
 
 TEST_F(CpuTest, CldClearsDecimalFlag)
 {
-    SetResetVector(kProgramStart);
-    WriteProgram(kProgramStart, { 0xD8 });
-
-    cpu->reset();
-    cpu->setStatusFlag(CPU::kDecimal, true);
-    cpu->step();
-
-    EXPECT_EQ(cpu->status() & CPU::kDecimal, 0);
+    RunOpcodeTestCase({
+        .name = "CLD",
+        .opcode = { 0xD8 },
+        .pre_cpu = { .status = static_cast<uint8_t>(CPU::kUnused | CPU::kDecimal) },
+        .post_cpu = { .status = static_cast<uint8_t>(CPU::kUnused), .pc = kProgramStart + 1 },
+    });
 }
 
 TEST_F(CpuTest, BvsBranchesWhenOverflowSet)
 {
-    SetResetVector(kProgramStart);
-    WriteProgram(kProgramStart, { 0x70, 0x05 });
-
-    cpu->reset();
-    cpu->setStatusFlag(CPU::kOverflow, true);
-    cpu->step();
-
-    EXPECT_EQ(cpu->pc(), kProgramStart + 2 + 0x05);
+    RunOpcodeTestCase({
+        .name = "BVS +5",
+        .opcode = { 0x70, 0x05 },
+        .pre_cpu = { .status = static_cast<uint8_t>(CPU::kUnused | CPU::kOverflow) },
+        .post_cpu = { .pc = static_cast<uint16_t>(kProgramStart + 2 + 0x05) },
+    });
 }
 
 TEST_F(CpuTest, BrkPushesStateAndJumpsToIrqVector)
@@ -152,8 +251,36 @@ TEST_F(CpuTest, BrkPushesStateAndJumpsToIrqVector)
     SetIrqVector(0x9000);
     WriteProgram(kProgramStart, { 0x00 });
 
-    ResetAndStep();
+    RunOpcodeTestCase({
+        .name = "BRK",
+        .opcode = { 0x00 },
+        .post_cpu = { .pc = 0x9000, .sp = 0xFA },
+        .post_memory = {
+            { .addr = 0x01FD, .value = static_cast<uint8_t>((kProgramStart + 2) >> 8) },
+            { .addr = 0x01FC, .value = static_cast<uint8_t>((kProgramStart + 2) & 0x00FF) },
+            { .addr = 0x01FB, .value = static_cast<uint8_t>(CPU::kUnused | CPU::kBreak) },
+        },
+    });
+}
 
-    EXPECT_EQ(cpu->pc(), 0x9000);
-    EXPECT_EQ(cpu->sp(), 0xFA);
+TEST_F(CpuTest, OpcodeHarnessSupportsTableDrivenCases)
+{
+    std::vector<OpcodeTestCase> cases = {
+        {
+            .name = "LDA #$42",
+            .opcode = { 0xA9, 0x42 },
+            .post_cpu = { .a = 0x42, .pc = kProgramStart + 2 },
+        },
+        {
+            .name = "STA $0123",
+            .opcode = { 0x8D, 0x23, 0x01 },
+            .pre_cpu = { .a = 0x5A },
+            .post_cpu = { .pc = kProgramStart + 3 },
+            .post_memory = { { .addr = 0x0123, .value = 0x5A } },
+        },
+    };
+
+    for (const auto &test_case : cases) {
+        RunOpcodeTestCase(test_case);
+    }
 }

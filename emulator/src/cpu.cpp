@@ -474,46 +474,83 @@ uint8_t CPU::ASL()
 
 uint8_t CPU::BEQ()
 {
+    int8_t cycles = 0;
+
     if (m_status & kZero) {
-        m_cycles++;
+        cycles++;
         m_addr_abs = m_pc + m_addr_rel;
 
         // check for page change
         if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
-            m_cycles++;
+            cycles++;
         }
 
         // new pc
         m_pc = m_addr_abs;
     }
-    return 0;
+
+    return cycles;
 }
 
 uint8_t CPU::BNE()
 {
+    int8_t cycles = 0;
+
     if (!(m_status & kZero)) {
-        m_cycles++;
+        cycles++;
         m_addr_abs = m_pc + m_addr_rel;
 
         // check for page change
         if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
-            m_cycles++;
+            cycles++;
         }
 
         // new pc
         m_pc = m_addr_abs;
     }
-    return 0;
+
+    return cycles;
 }
 
 uint8_t CPU::BRK()
 {
+    // get address to set program counter to
+    constexpr uint16_t addr_irq = 0xFFFE;
+
+    // write return value to stack
+    const uint16_t ret_addr = m_pc;
+    m_bus->write(0x100 | m_sp--, ret_addr >> 8);
+    m_bus->write(0x100 | m_sp--, ret_addr & 0xFF);
+
+    // write status to stack, with break set
+    m_bus->write(0x100 | m_sp--, m_status | kBreak);
+
+    // program counter (16 bits)
+    const uint16_t lo = m_bus->read(addr_irq + 0);
+    const uint16_t hi = m_bus->read(addr_irq + 1);
+    m_pc = hi << 8 | lo;
+
     return 0;
 }
 
 uint8_t CPU::BVS()
 {
-    return 0;
+    int8_t cycles = 0;
+
+    if (m_status & kOverflow) {
+        cycles++;
+        m_addr_abs = m_pc + m_addr_rel;
+
+        // check for page change
+        if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
+            cycles++;
+        }
+
+        // new pc
+        m_pc = m_addr_abs;
+    }
+
+    return cycles;
 }
 
 uint8_t CPU::CLD()
@@ -597,6 +634,11 @@ uint8_t CPU::LDY()
 
 uint8_t CPU::ORA()
 {
+    m_a |= fetch();
+
+    setStatusFlag(kZero, m_a == 0);
+    setStatusFlag(kNegative, m_a & 0x80); // high bit set = negative
+
     return 0;
 }
 

@@ -27,12 +27,12 @@ uint8_t Bus::read(const uint16_t addr) const
         return m_rom[addr - 0x8000];
     }
 
-    if (addr == 0xFFFC) {
-        return 0x00;
+    if (addr >= 0xFFFC && addr <= 0xFFFD) {
+        return m_res[addr - 0xFFFC];
     }
 
-    if (addr == 0xFFFD) {
-        return 0x80;
+    if (addr >= 0xFFFE && addr <= 0xFFFF) {
+        return m_irq[addr - 0xFFFE];
     }
 
     return 0;
@@ -40,14 +40,31 @@ uint8_t Bus::read(const uint16_t addr) const
 
 void Bus::write(const uint16_t addr, const uint8_t value)
 {
+    // system memory
     if (addr <= 0x07FF) {
         m_ram[addr] = value;
         return;
     }
 
+    // ppu memory
     if (addr >= 0x2000 && addr <= 0x2FFF) {
         m_ppu->write(addr, value);
+        return;
     }
+
+    // reset vector
+    if (addr >= 0xFFFC && addr <= 0xFFFD) {
+        m_res[addr - 0xFFFC] = value;
+        return;
+    }
+
+    // irq vector
+    if (addr >= 0xFFFE && addr <= 0xFFFF) {
+        m_irq[addr - 0xFFFE] = value;
+        return;
+    }
+
+    std::cout << "Write out of range: " << addr << std::endl;
 }
 
 bool Bus::load(const std::string &path)
