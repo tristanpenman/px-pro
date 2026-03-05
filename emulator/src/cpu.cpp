@@ -14,11 +14,11 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     { "???", &CPU::XXX, &CPU::IMP, 2 }, // 0x03
     { "???", &CPU::XXX, &CPU::IMP, 2 }, // 0x04
     { "ORA", &CPU::ORA, &CPU::ZP0, 3 }, // 0x05
-    { "ASL", &CPU::ASL, &CPU::IMP, 5 }, // 0x06
+    { "ASL", &CPU::ASL, &CPU::ZP0, 5 }, // 0x06
     { "???", &CPU::XXX, &CPU::IMP, 5 }, // 0x07
     {},
     {},
-    {},
+    { "ASL", &CPU::ASL, &CPU::IMP, 2 }, // 0x0A
     {},
     {},
     {},
@@ -141,8 +141,8 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {}, // 0xAA
     {}, // 0xAB
     { "LDY", &CPU::LDY, &CPU::ABS, 4 }, // 0xAC
-    { "LDA", &CPU::LDY, &CPU::ABS, 4 }, // 0xAD
-    { "LDX", &CPU::LDA, &CPU::ABS, 4 }, // 0xAE
+    { "LDA", &CPU::LDA, &CPU::ABS, 4 }, // 0xAD
+    { "LDX", &CPU::LDX, &CPU::ABS, 4 }, // 0xAE
     {}, // 0xAF
 
     // row 0xB
@@ -159,8 +159,8 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {}, // 0xBA
     {}, // 0xBB
     { "LDY", &CPU::LDY, &CPU::ABX, 4 }, // 0xBC
-    { "LDA", &CPU::LDY, &CPU::ABX, 4 }, // 0xBD
-    { "LDX", &CPU::LDA, &CPU::ABY, 4 }, // 0xBE
+    { "LDA", &CPU::LDA, &CPU::ABX, 4 }, // 0xBD
+    { "LDX", &CPU::LDX, &CPU::ABY, 4 }, // 0xBE
     {},
 
     // row 0xC
@@ -320,7 +320,7 @@ void CPU::step()
 // Implicit, <>
 uint8_t CPU::IMP()
 {
-    m_fetched = 0;
+    m_fetched = m_a;
     return 0;
 }
 
@@ -450,7 +450,7 @@ uint8_t CPU::IZY()
     const uint16_t base = m_bus->read(m_pc++);
 
     const auto lo = m_bus->read(base & 0x00FF);
-    const auto hi = m_bus->read(base + 1 & 0x00FF);
+    const auto hi = m_bus->read((base + 1) & 0x00FF);
 
     m_addr_abs = hi << 8 | lo;
     m_addr_abs += m_y;
@@ -469,6 +469,18 @@ uint8_t CPU::IZY()
 
 uint8_t CPU::ASL()
 {
+    const uint16_t temp = static_cast<uint16_t>(fetch()) << 1;
+
+    setStatusFlag(kCarry, (temp & 0xFF00) != 0x0000);
+    setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
+    setStatusFlag(kNegative, temp & 0x0080);
+
+    if (s_lookup[m_opcode].addr_mode == &CPU::IMP) {
+        m_a = temp & 0x00FF;
+    } else {
+        m_bus->write(m_addr_abs, temp & 0x00FF);
+    }
+
     return 0;
 }
 
@@ -514,20 +526,21 @@ uint8_t CPU::BNE()
 
 uint8_t CPU::BRK()
 {
-    // get address to set program counter to
-    constexpr uint16_t addr_irq = 0xFFFE;
-
     // write return value to stack
-    const uint16_t ret_addr = m_pc;
-    m_bus->write(0x100 | m_sp--, ret_addr >> 8);
-    m_bus->write(0x100 | m_sp--, ret_addr & 0xFF);
+    m_bus->write(0x0100 | m_sp, m_pc >> 8);
+    m_sp--;
+    m_bus->write(0x0100 | m_sp, m_pc & 0x00FF);
+    m_sp--;
 
     // write status to stack, with break set
-    m_bus->write(0x100 | m_sp--, m_status | kBreak);
+    m_bus->write(0x0100 | m_sp, m_status | kBreak | kUnused);
+    m_sp--;
+
+    setStatusFlag(kBreak, true);
 
     // program counter (16 bits)
-    const uint16_t lo = m_bus->read(addr_irq + 0);
-    const uint16_t hi = m_bus->read(addr_irq + 1);
+    const uint16_t lo = m_bus->read(0xFFFE);
+    const uint16_t hi = m_bus->read(0xFFFF);
     m_pc = hi << 8 | lo;
 
     return 0;

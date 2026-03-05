@@ -205,6 +205,44 @@ TEST_F(CpuTest, OraZeroPageCombinesWithAccumulator)
     });
 }
 
+TEST_F(CpuTest, AslZeroPageShiftsMemoryAndSetsCarry)
+{
+    SetResetVector(kProgramStart);
+    WriteProgram(kProgramStart, { 0x06, 0x10 });
+    bus->write(0x0010, 0x81);
+
+    ResetAndStep();
+
+    EXPECT_EQ(bus->read(0x0010), 0x02);
+    EXPECT_EQ(cpu->status() & CPU::kCarry, CPU::kCarry);
+    EXPECT_EQ(cpu->status() & CPU::kNegative, 0);
+}
+
+TEST_F(CpuTest, AslAccumulatorShiftsRegister)
+{
+    SetResetVector(kProgramStart);
+    WriteProgram(kProgramStart, { 0x0A });
+
+    cpu->reset();
+    cpu->setRegA(0x40);
+    cpu->step();
+
+    EXPECT_EQ(cpu->a(), 0x80);
+    EXPECT_EQ(cpu->status() & CPU::kNegative, CPU::kNegative);
+    EXPECT_EQ(cpu->status() & CPU::kCarry, 0);
+}
+
+TEST_F(CpuTest, LdaAbsoluteLoadsAccumulator)
+{
+    SetResetVector(kProgramStart);
+    WriteProgram(kProgramStart, { 0xAD, 0x23, 0x01 });
+    bus->write(0x0123, 0x55);
+
+    ResetAndStep();
+
+    EXPECT_EQ(cpu->a(), 0x55);
+}
+
 TEST_F(CpuTest, TxsTransfersXToStackPointer)
 {
     RunOpcodeTestCase({
