@@ -23,6 +23,10 @@ uint8_t Bus::read(const uint16_t addr) const
         return m_ppu->read(addr);
     }
 
+    if (addr >= 0x4000 && addr <= 0x7FFF) {
+        return m_ppu->read(addr);
+    }
+
     if (addr >= 0x8000 && addr <= 0x87FF) {
         return m_rom[addr - 0x8000];
     }
@@ -48,6 +52,11 @@ void Bus::write(const uint16_t addr, const uint8_t value)
 
     // ppu memory
     if (addr >= 0x2000 && addr <= 0x2FFF) {
+        m_ppu->write(addr, value);
+        return;
+    }
+
+    if (addr >= 0x4000 && addr <= 0x7FFF) {
         m_ppu->write(addr, value);
         return;
     }
@@ -79,4 +88,9 @@ bool Bus::load(const std::string &path)
     fs.read(reinterpret_cast<char*>(m_rom), sizeof(m_rom));
 
     return fs.good() || fs.gcount() > 0;
+}
+
+const PPU& Bus::ppu() const
+{
+    return *m_ppu;
 }

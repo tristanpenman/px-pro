@@ -1,4 +1,5 @@
 #include <cstdio>
+#include <cstdint>
 #include <exception>
 #include <string>
 
@@ -11,6 +12,7 @@
 
 #include "bus.h"
 #include "cpu.h"
+#include "ppu.h"
 
 extern std::shared_ptr<Bus> g_bus;
 extern std::shared_ptr<CPU> g_cpu;
@@ -183,6 +185,46 @@ void generate_status_bar(const ImGuiIO& io)
     }
 }
 
+void generate_framebuffer_window()
+{
+    static GLuint texture = 0;
+
+    if (texture == 0) {
+        glGenTextures(1, &texture);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+    }
+
+    const auto rgb_data = g_bus->ppu().rgb_buffer();
+
+    glBindTexture(GL_TEXTURE_2D, texture);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(
+        GL_TEXTURE_2D,
+        0,
+        GL_RGB,
+        static_cast<GLsizei>(PPU::kFramebufferWidth),
+        static_cast<GLsizei>(PPU::kFramebufferHeight),
+        0,
+        GL_RGB,
+        GL_UNSIGNED_BYTE,
+        rgb_data.data());
+
+    ImGui::Begin("Framebuffer");
+    ImGui::Text("Source range: 0x4000 - 0x201FF (12bpp, RGB444)");
+    ImGui::Separator();
+
+    constexpr float kDisplayScale = 2.0f;
+    const ImVec2 size(
+        static_cast<float>(PPU::kFramebufferWidth) * kDisplayScale,
+        static_cast<float>(PPU::kFramebufferHeight) * kDisplayScale);
+    ImGui::Image(texture, size);
+    ImGui::End();
+}
+
 int main_window()
 {
     glfwSetErrorCallback(glfw_error_callback);
@@ -235,6 +277,7 @@ int main_window()
         generate_cpu_window();
         generate_memory_window("RAM", 0, 0x0800);
         generate_memory_window("ROM", 0x8000, 0x8000);
+        generate_framebuffer_window();
         generate_status_bar(io);
 
         // Rendering

@@ -17,6 +17,8 @@ public:
 
     bool load(const std::string &path);
 
+    [[nodiscard]] const PPU& ppu() const;
+
 private:
     std::shared_ptr<PPU> m_ppu;
 
