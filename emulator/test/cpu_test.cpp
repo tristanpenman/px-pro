@@ -273,6 +273,62 @@ TEST_F(CpuTest, CldClearsDecimalFlag)
     });
 }
 
+TEST_F(CpuTest, EorImmediateXorsAccumulator)
+{
+    RunOpcodeTestCase({
+        .name = "EOR #$3C",
+        .opcode = { 0x49, 0x3C },
+        .pre_cpu = { .a = 0x3C },
+        .post_cpu = {
+            .a = 0x00,
+            .pc = kProgramStart + 2,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kZero),
+        },
+    });
+}
+
+TEST_F(CpuTest, DecZeroPageDecrementsMemory)
+{
+    RunOpcodeTestCase({
+        .name = "DEC $20",
+        .opcode = { 0xC6, 0x20 },
+        .pre_memory = { { .addr = 0x0020, .value = 0x00 } },
+        .post_cpu = {
+            .pc = kProgramStart + 2,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kNegative),
+        },
+        .post_memory = { { .addr = 0x0020, .value = 0xFF } },
+    });
+}
+
+TEST_F(CpuTest, DexImplicitDecrementsXAndSetsZero)
+{
+    RunOpcodeTestCase({
+        .name = "DEX",
+        .opcode = { 0xCA },
+        .pre_cpu = { .x = 0x01 },
+        .post_cpu = {
+            .x = 0x00,
+            .pc = kProgramStart + 1,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kZero),
+        },
+    });
+}
+
+TEST_F(CpuTest, IncZeroPageIncrementsMemory)
+{
+    RunOpcodeTestCase({
+        .name = "INC $30",
+        .opcode = { 0xE6, 0x30 },
+        .pre_memory = { { .addr = 0x0030, .value = 0x7F } },
+        .post_cpu = {
+            .pc = kProgramStart + 2,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kNegative),
+        },
+        .post_memory = { { .addr = 0x0030, .value = 0x80 } },
+    });
+}
+
 TEST_F(CpuTest, BvsBranchesWhenOverflowSet)
 {
     RunOpcodeTestCase({
