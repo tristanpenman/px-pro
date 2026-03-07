@@ -44,7 +44,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    {},
+    { "EOR", &CPU::EOR, &CPU::IMM, 2 }, // 0x49
     {},
     {},
     { "JMP", &CPU::JMP, &CPU::ABS, 3 }, // 0x4C
@@ -97,7 +97,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    {},
+    { "STA",  &CPU::STA, &CPU::ZP0, 3 }, // 0x85
     {},
     {},
     {},
@@ -111,7 +111,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
 
     // row 0x9
     {},
-    {},
+    { "STA", &CPU::STA, &CPU::IZY, 6 }, // 0x91
     {},
     {},
     {},
@@ -170,11 +170,11 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    {},
+    { "DEC", &CPU::DEC, &CPU::ZP0, 5 }, // 0xC6
     {},
     { "INY", &CPU::INY, &CPU::IMP, 2 }, // 0xC8
     {},
-    {},
+    { "DEX", &CPU::DEX, &CPU::IMP, 2 }, // 0xCA
     {},
     {},
     {},
@@ -206,7 +206,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    {},
+    { "INC", &CPU::INC, &CPU::ZP0, 5 }, // 0xE6
     {},
     { "INX", &CPU::INX, &CPU::IMP, 2 }, // 0xE8
     {},
@@ -270,6 +270,8 @@ void CPU::step()
 {
     // check whether there are any cycles remaining on the current instruction
     if (m_cycles == 0) {
+        const auto old_pc = m_pc;
+
         // if not, read next opcode...
         m_opcode = m_bus->read(m_pc++);
 
@@ -299,6 +301,10 @@ void CPU::step()
 
         if (extraCycle) {
             m_cycles++;
+        }
+
+        if (m_pc == 0) {
+            std::cout << "Zero " << old_pc << std::endl;
         }
 
         setStatusFlag(kUnused, true);
@@ -593,6 +599,45 @@ uint8_t CPU::CPX()
     setStatusFlag(kNegative, temp & 0x0080);
     // fetch adds one cycle
     return 1;
+}
+
+uint8_t CPU::DEC()
+{
+    const auto fetched = fetch();
+    const uint8_t temp = fetched - 1;
+    m_bus->write(m_addr_abs, temp);
+    setStatusFlag(kZero, temp == 0x00);
+    setStatusFlag(kNegative, temp & 0x80);
+    return 0;
+}
+
+uint8_t CPU::DEX()
+{
+    m_x--;
+    setStatusFlag(kZero, m_x == 0x00);
+    setStatusFlag(kNegative, m_x & 0x80);
+    return 0;
+}
+
+uint8_t CPU::EOR()
+{
+    const auto fetched = fetch();
+    m_a ^= fetched;
+    setStatusFlag(kZero, m_a == 0x00);
+    setStatusFlag(kNegative, m_a & 0x80);
+    return 0;
+}
+
+uint8_t CPU::INC()
+{
+    // increment memory location
+    const auto fetched = fetch();
+    const uint16_t temp = fetched + 1;
+    m_bus->write(m_addr_abs, temp & 0x00FF);
+    // update status
+    setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
+    setStatusFlag(kNegative, temp & 0x0080);
+    return 0;
 }
 
 uint8_t CPU::INY()
