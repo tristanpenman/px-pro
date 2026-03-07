@@ -60,7 +60,7 @@ void generate_cpu_window()
 
     if (running && !halted) {
         try {
-            constexpr int kRunStepsPerFrame = 1;
+            constexpr int kRunStepsPerFrame = 1000;
             for (int i = 0; i < kRunStepsPerFrame; ++i) {
                 g_cpu->step();
             }
@@ -206,8 +206,8 @@ void generate_framebuffer_window()
         GL_TEXTURE_2D,
         0,
         GL_RGB,
-        static_cast<GLsizei>(PPU::kFramebufferWidth),
-        static_cast<GLsizei>(PPU::kFramebufferHeight),
+        PPU::kFramebufferWidth,
+        PPU::kFramebufferHeight,
         0,
         GL_RGB,
         GL_UNSIGNED_BYTE,
@@ -218,7 +218,7 @@ void generate_framebuffer_window()
     ImGui::Separator();
 
     constexpr float kDisplayScale = 2.0f;
-    const ImVec2 size(
+    constexpr ImVec2 size(
         static_cast<float>(PPU::kFramebufferWidth) * kDisplayScale,
         static_cast<float>(PPU::kFramebufferHeight) * kDisplayScale);
     ImGui::Image(texture, size);
@@ -277,6 +277,7 @@ int main_window()
         generate_cpu_window();
         generate_memory_window("RAM", 0, 0x0800);
         generate_memory_window("ROM", 0x8000, 0x8000);
+        generate_memory_window("FB", 0x4000, 0x1C200);
         generate_framebuffer_window();
         generate_status_bar(io);
 
