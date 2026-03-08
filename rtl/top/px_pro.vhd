@@ -8,7 +8,9 @@ entity px_pro is
     VSYNC : out std_logic;
     Red   : out std_logic_vector(3 downto 0);
     Green : out std_logic_vector(3 downto 0);
-    Blue  : out std_logic_vector(3 downto 0)
+    Blue  : out std_logic_vector(3 downto 0);
+    RX    : in  STD_LOGIC;
+    TX    : out STD_LOGIC
   );
 end px_pro;
 
@@ -31,6 +33,10 @@ architecture rtl of px_pro is
   signal cpu_di   : std_logic_vector(7 downto 0);
   signal cpu_do   : std_logic_vector(7 downto 0);
   signal cpu_rw_n : std_logic;
+  
+  -- rs232
+  signal echo : STD_LOGIC_VECTOR(7 downto 0);
+  signal set  : STD_LOGIC;
   
   -- temp (keep CPU and bus wired up)
   attribute KEEP : string;
@@ -69,5 +75,29 @@ begin
       Blue  => blue,
       HSYNC => hsync,
       VSYNC => vsync
+    );
+    
+  u_rs232_rx: entity work.rs232_rx
+    generic map (
+      frequency => 25143000, -- rate from clock divider
+      baud => 9600           -- desired baud rate
+    )
+    port map (
+      clk => clk_out1,
+      rx => RX,
+      data => echo,
+      data_strobe => set
+    );
+    
+  u_rs232_tx: entity work.rs232_tx
+    generic map (
+      frequency => 25143000, -- rate from clock divider
+      baud => 9600           -- desired baud rate
+    )
+    port map (
+      clk => clk_out1,
+      data => echo,
+      set => set,
+      tx => TX
     );
 end rtl;
