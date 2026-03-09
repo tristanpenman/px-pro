@@ -1,7 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
-use ieee.std_logic_arith.all;
-use ieee.std_logic_unsigned.all;
+use ieee.numeric_std.all;
+
 
 entity rs232_tx is
   generic (
@@ -9,21 +9,22 @@ entity rs232_tx is
     baud        : natural
   );
   port (
-    clk         : in  STD_LOGIC;
-    tx          : out STD_LOGIC;
-    set         : in  STD_LOGIC;
-    data        : in  STD_LOGIC_VECTOR(7 downto 0)
+    clk         : in  std_logic;
+    tx          : out std_logic;
+    set         : in  std_logic;
+    data        : in  std_logic_vector(7 downto 0)
   );
 end rs232_tx;
 
 architecture rtl of rs232_tx is
-  signal available : STD_LOGIC := '0';
-  signal buff      : STD_LOGIC_VECTOR(7 downto 0)  := (others => '1');
-  signal counter   : STD_LOGIC_VECTOR(11 downto 0) := (others => '0');
-  signal sent      : STD_LOGIC_VECTOR(3 downto 0)  := (others => '0');
-  signal shiftreg  : STD_LOGIC_VECTOR(8 downto 0)  := (others => '1');
-begin
+  constant clocks_per_bit : natural := frequency / baud;
 
+  signal available : std_logic := '0';
+  signal buff      : std_logic_vector(7 downto 0) := (others => '1');
+  signal counter   : natural range 0 to clocks_per_bit - 1 := 0;
+  signal sent      : unsigned(3 downto 0) := (others => '0');
+  signal shiftreg  : std_logic_vector(8 downto 0) := (others => '1');
+begin
   tx <= shiftreg(0);
 
   process(clk)
@@ -34,8 +35,8 @@ begin
         buff <= data;
       end if;
 
-      if counter = 3332 then
-        counter <= (others => '0');
+      if counter = clocks_per_bit - 1 then
+        counter <= 0;
         if sent = 15 then
           if available = '0' then
             -- keep sending ones to indicate that no input is available
@@ -55,5 +56,4 @@ begin
       end if;
     end if;
   end process;
-
 end rtl;
