@@ -9,8 +9,8 @@ entity px_pro is
     Red   : out std_logic_vector(3 downto 0);
     Green : out std_logic_vector(3 downto 0);
     Blue  : out std_logic_vector(3 downto 0);
-    RX    : in  STD_LOGIC;
-    TX    : out STD_LOGIC
+    RX    : in  std_logic;
+    TX    : out std_logic
   );
 end px_pro;
 
@@ -29,14 +29,19 @@ architecture rtl of px_pro is
   signal clk_out1 : std_logic;
   
   -- cpu signals
-  signal cpu_addr : std_logic_vector(15 downto 0);
-  signal cpu_di   : std_logic_vector(7 downto 0);
-  signal cpu_do   : std_logic_vector(7 downto 0);
-  signal cpu_rw_n : std_logic;
+  signal cpu_addr       : std_logic_vector(15 downto 0);
+  signal cpu_di         : std_logic_vector(7 downto 0);
+  signal cpu_do         : std_logic_vector(7 downto 0);
+  signal cpu_rw_n       : std_logic;
+  signal cpu_dbg_run    : std_logic;
+  signal cpu_dbg_step   : std_logic;
+  signal cpu_dbg_halted : std_logic;
   
-  -- rs232
-  signal echo : STD_LOGIC_VECTOR(7 downto 0);
-  signal set  : STD_LOGIC;
+  -- rs232/debug
+  signal rx_data   : std_logic_vector(7 downto 0);
+  signal rx_strobe : std_logic;
+  signal tx_data   : std_logic_vector(7 downto 0);
+  signal tx_set    : std_logic;
   
   -- temp (keep CPU and bus wired up)
   attribute KEEP : string;
@@ -85,8 +90,8 @@ begin
     port map (
       clk => clk_out1,
       rx => RX,
-      data => echo,
-      data_strobe => set
+      data => rx_data,
+      data_strobe => rx_strobe
     );
     
   u_rs232_tx: entity work.rs232_tx
@@ -96,8 +101,19 @@ begin
     )
     port map (
       clk => clk_out1,
-      data => echo,
-      set => set,
+      data => tx_data,
+      set => tx_set,
       tx => TX
+    );
+    
+  u_debug_ctrl: entity work.debug_ctrl
+    port map (
+      clk => clk_out1,
+      rx_data => rx_data,
+      rx_data_strobe => rx_strobe,
+      tx_data => tx_data,
+      tx_set => tx_set,
+      dbg_run => cpu_dbg_run,
+      dbg_step => cpu_dbg_step
     );
 end rtl;
