@@ -16,9 +16,11 @@ Contains top-level RTL files and constraints for Papilio Pro.
 
 ## Flashing
 
-Using [Papilio Loader](https://github.com/GadgetFactory/Papilio-Loader):
+### Papilio Loader
 
-```
+To flash the FPGA using [Papilio Loader](https://github.com/GadgetFactory/Papilio-Loader):
+
+```bash
 sudo /opt/GadgetFactory/papilio-loader/linux32/papilio-prog \
   -f ~/Workspace/px-pro/rtl/px_pro.bit \
   -b bscan_spi_xc6slx9.bit \
@@ -26,15 +28,19 @@ sudo /opt/GadgetFactory/papilio-loader/linux32/papilio-prog \
   -r
 ```
 
-Using [xc3sprog](https://xc3sprog.sourceforge.net/):
+Using `-b bscan_spi_xc6slx9.bit` and `-r` will ensure that the SPI flash is updated, and that the FPGA is reconfigured after writing. Omitting `-b` will directly reconfigure the FPGA without updating flash. Omitting `-r` will bypass reconfiguring the FPGA.
 
-```
+### xc3sprog
+
+An alternative is to use [xc3sprog](https://xc3sprog.sourceforge.net/):
+
+```bash
 sudo xc3sprog -c ftdi -p 0 ~/Workspace/px-pro/rtl/px_pro.bit
 ```
 
 ## Debugging
 
-A simple RS232 debugging interface has been included. This can be accessed via the Papilio Pro's UART connection.
+This section describes the debugging interface that can be accessed via the Papilio Pro's UART connection.
 
 ### Linux
 
@@ -46,7 +52,7 @@ When you connect the USB cable, it may be listed as one of several USB devices:
 ...
 ```
 
-The easiest way to figure out which one is to check `ls /dev/ttyUSB*` before and after connecting the calb.e
+The easiest way to figure out which one is to check `ls /dev/ttyUSB*` before and after connecting the cable.
 
 The debug interface expects a baud rate of 9600.
 
@@ -63,6 +69,8 @@ Using `minicom`, you will need to configure the serial port like so, but using t
     |                                                                       |
     |    Change which setting?                                              |
     +-----------------------------------------------------------------------+
+
+If `minicom` reports **Offline**, that is a modem-control/carrier status from the USB-UART adapter, not a `debug_ctrl` parser issue. Ensure hardware/software flow control are disabled and, if needed, disable modem/carrier handling for the session.
 
 Alternatively:
 
@@ -81,3 +89,13 @@ On Windows, you can use a terminal emulator such as [putty](https://www.putty.or
 ```bash
 sudo minicom --baudrate 9600 --device /dev/ttyUSB3 -8
 ```
+
+### Commands
+
+Note that `debug_ctrl` is command-based (single-byte commands `r`/`h`/`s`), not a general full-byte echo interface. The currently supported commands are:
+
+* `-h` - halt execution
+* `-r` - resume
+* `-s` - single step
+
+More will be added in time.
