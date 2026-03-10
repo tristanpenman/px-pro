@@ -14,7 +14,11 @@ entity debug_ctrl is
 end debug_ctrl;
 
 architecture rtl of debug_ctrl is
-  signal run_s : std_logic := '0'; -- start paused by default
+  constant BOOT_GAP_CYCLES : natural := 50000;
+
+  signal run_s          : std_logic := '0'; -- start paused by default
+  signal boot_phase     : natural range 0 to 3 := 0;
+  signal boot_gap_count : natural range 0 to BOOT_GAP_CYCLES := 0;
 begin
   dbg_run <= run_s;
 
@@ -24,7 +28,22 @@ begin
       tx_set <= '0';
       dbg_step <= '0';
 
-      if rx_data_strobe = '1' then
+      if boot_phase = 0 then
+        tx_data <= x"50"; -- 'P'
+        tx_set <= '1';
+        boot_phase <= 1;
+      elsif boot_phase = 1 then
+        if boot_gap_count = BOOT_GAP_CYCLES then
+          boot_gap_count <= 0;
+          boot_phase <= 2;
+        else
+          boot_gap_count <= boot_gap_count + 1;
+        end if;
+      elsif boot_phase = 2 then
+        tx_data <= x"58"; -- 'X'
+        tx_set <= '1';
+        boot_phase <= 3;
+      elsif rx_data_strobe = '1' then
         case rx_data is
           -- run
           when x"72" | x"52" => -- r / R
@@ -44,6 +63,9 @@ begin
             dbg_step <= '1';
             tx_data <= x"53";   -- 'S'
             tx_set <= '1';
+
+          -- ignore line terminators commonly sent by serial terminals
+          when x"0A" | x"0D" => null;
 
           when others =>
             tx_data <= x"3F";   -- '?'
