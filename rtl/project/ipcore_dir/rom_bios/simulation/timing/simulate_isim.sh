@@ -46,6 +46,7 @@
 # PART OF THIS FILE AT ALL TIMES.
 #--------------------------------------------------------------------------------
 
+cp ../../../rom_bios.mif .
 
 
 echo "Compiling Core VHDL UNISIM/Behavioral model"
