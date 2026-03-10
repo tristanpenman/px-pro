@@ -24,7 +24,20 @@ end debug_ctrl;
 
 architecture rtl of debug_ctrl is
   constant BOOT_GAP_CYCLES : natural := 50000;
-  type mem_cmd_state_t is (CMD_IDLE, CMD_WAIT_SPACE, CMD_HEX0, CMD_HEX1, CMD_HEX2, CMD_HEX3, CMD_WAIT_DATA, CMD_TX_HI, CMD_TX_LO);
+
+  type mem_cmd_state_t is (
+    CMD_IDLE,
+    CMD_WAIT_SPACE,
+    CMD_HEX0,
+    CMD_HEX1,
+    CMD_HEX2,
+    CMD_HEX3,
+    CMD_WAIT_DATA,
+    CMD_TX_HI,
+    CMD_TX_HI_ACCEPT,
+    CMD_TX_LO,
+    CMD_TX_LO_ACCEPT
+  );
 
   signal run_s          : std_logic := '0'; -- start paused by default
   signal boot_phase     : natural range 0 to 3 := 0;
@@ -71,12 +84,22 @@ begin
         if tx_ready = '1' then
           tx_data <= nibble_hex(byte_latched(7 downto 4));
           tx_set <= '1';
+          mem_cmd_state <= CMD_TX_HI_ACCEPT;
+        end if;
+      elsif mem_cmd_state = CMD_TX_HI_ACCEPT then
+        -- `tx_ready` is level-based, so wait until it drops to confirm
+        -- the byte has actually been accepted before moving on.
+        if tx_ready = '0' then
           mem_cmd_state <= CMD_TX_LO;
         end if;
       elsif mem_cmd_state = CMD_TX_LO then
         if tx_ready = '1' then
           tx_data <= nibble_hex(byte_latched(3 downto 0));
           tx_set <= '1';
+          mem_cmd_state <= CMD_TX_LO_ACCEPT;
+        end if;
+      elsif mem_cmd_state = CMD_TX_LO_ACCEPT then
+        if tx_ready = '0' then
           mem_cmd_state <= CMD_IDLE;
         end if;
       elsif rx_data_strobe = '1' then

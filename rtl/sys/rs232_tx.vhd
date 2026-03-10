@@ -30,22 +30,33 @@ begin
   ready <= '1' when (sent = 15 and available = '0') else '0';
 
   process(clk)
+    variable next_byte_valid : std_logic;
+    variable next_byte_data  : std_logic_vector(7 downto 0);
   begin
     if rising_edge(clk) then
+      next_byte_valid := available;
+      next_byte_data := buff;
+
       if set = '1' then
-        available <= '1';
-        buff <= data;
+        -- allow a new byte to be consumed immediately, even when `set`
+        -- arrives on the exact cycle where the transmitter rolls over
+        -- to the next frame boundary.
+        next_byte_valid := '1';
+        next_byte_data := data;
       end if;
+
+      available <= next_byte_valid;
+      buff <= next_byte_data;
 
       if counter = clocks_per_bit - 1 then
         counter <= 0;
         if sent = 15 then
-          if available = '0' then
+          if next_byte_valid = '0' then
             -- keep sending ones to indicate that no input is available
             shiftreg <= (others => '1');
           else
             -- echo the byte back
-            shiftreg <= buff & "0";
+            shiftreg <= next_byte_data & "0";
           end if;
           available <= '0';
           sent <= (others => '0');

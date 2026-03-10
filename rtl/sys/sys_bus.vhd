@@ -3,16 +3,16 @@ use ieee.std_logic_1164.all;
 
 entity sys_bus is
   port (
-    clk       : in std_logic;
-    addr      : in std_logic_vector(15 downto 0);
-    rw_n      : in std_logic;
-    data_in   : in std_logic_vector(7 downto 0);
-    data_out  : out std_logic_vector(7 downto 0);
+    clk        : in std_logic;
+    addr       : in std_logic_vector(15 downto 0);
+    rw_n       : in std_logic;
+    data_in    : in std_logic_vector(7 downto 0);
+    data_out   : out std_logic_vector(7 downto 0);
     dbg_halted : in std_logic;
-    dbg_addr  : in std_logic_vector(15 downto 0);
-    dbg_rd    : in std_logic;
-    dbg_rdata : out std_logic_vector(7 downto 0);
-    dbg_ready : out std_logic
+    dbg_addr   : in std_logic_vector(15 downto 0);
+    dbg_rd     : in std_logic;
+    dbg_rdata  : out std_logic_vector(7 downto 0);
+    dbg_ready  : out std_logic
   );
 end sys_bus;
 
