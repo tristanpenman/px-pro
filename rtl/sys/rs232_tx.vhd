@@ -11,6 +11,7 @@ entity rs232_tx is
   port (
     clk         : in  std_logic;
     tx          : out std_logic;
+    ready       : out std_logic;
     set         : in  std_logic;
     data        : in  std_logic_vector(7 downto 0)
   );
@@ -26,6 +27,7 @@ architecture rtl of rs232_tx is
   signal shiftreg  : std_logic_vector(8 downto 0) := (others => '1');
 begin
   tx <= shiftreg(0);
+  ready <= '1' when (sent = 15 and available = '0') else '0';
 
   process(clk)
   begin

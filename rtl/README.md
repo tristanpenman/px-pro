@@ -92,10 +92,11 @@ sudo minicom --baudrate 9600 --device /dev/ttyUSB3 -8
 
 ### Commands
 
-Note that `debug_ctrl` is command-based (single-byte commands `r`/`h`/`s`), not a general full-byte echo interface. The currently supported commands are:
+Note that `debug_ctrl` is command-based, not a general full-byte echo interface. The currently supported commands are:
 
-* `-h` - halt execution
-* `-r` - resume
-* `-s` - single step
+* `h` - halt execution
+* `r` - resume
+* `s` - single step
+* `m XXXX` - read memory byte at hexadecimal address `XXXX` and print as two hex digits
 
 More will be added in time.

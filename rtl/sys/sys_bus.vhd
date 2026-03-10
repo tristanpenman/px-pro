@@ -3,11 +3,16 @@ use ieee.std_logic_1164.all;
 
 entity sys_bus is
   port (
-    clk      : in std_logic;
-    addr     : in std_logic_vector(15 downto 0);
-    rw_n     : in std_logic;
-    data_in  : in std_logic_vector(7 downto 0);
-    data_out : out std_logic_vector(7 downto 0)
+    clk       : in std_logic;
+    addr      : in std_logic_vector(15 downto 0);
+    rw_n      : in std_logic;
+    data_in   : in std_logic_vector(7 downto 0);
+    data_out  : out std_logic_vector(7 downto 0);
+    dbg_halted : in std_logic;
+    dbg_addr  : in std_logic_vector(15 downto 0);
+    dbg_rd    : in std_logic;
+    dbg_rdata : out std_logic_vector(7 downto 0);
+    dbg_ready : out std_logic
   );
 end sys_bus;
 
@@ -43,17 +48,25 @@ architecture rtl of sys_bus is
   signal ram_we   : std_logic_vector(0 downto 0);
   signal ram_data : std_logic_vector(7 downto 0);
   signal rom_data : std_logic_vector(7 downto 0);
+  signal mux_addr : std_logic_vector(15 downto 0);
+  signal mux_rw_n : std_logic;
+  signal dbg_req_d : std_logic := '0';
+  signal mux_data : std_logic_vector(7 downto 0);
 begin
-  ram_sel <= '1' when addr(15 downto 11) = "00000" else '0'; -- 0x0000-0x07FF
-  rom_sel <= '1' when addr(15) = '1' else '0';               -- 0x8000-0xFFFF
+  -- CPU owns bus when running. Debug can read only when halted.
+  mux_addr <= dbg_addr when (dbg_halted = '1' and dbg_rd = '1') else addr;
+  mux_rw_n <= '1' when (dbg_halted = '1') else rw_n;
 
-  ram_we(0) <= '1' when (ram_sel = '1' and rw_n = '0') else '0';
+  ram_sel <= '1' when mux_addr(15 downto 11) = "00000" else '0'; -- 0x0000-0x07FF
+  rom_sel <= '1' when mux_addr(15) = '1' else '0';                 -- 0x8000-0xFFFF
+
+  ram_we(0) <= '1' when (ram_sel = '1' and mux_rw_n = '0') else '0';
 
   u_ram : ram_2k
     port map(
       clka  => clk,
       wea   => ram_we,
-      addra => addr(10 downto 0),
+      addra => mux_addr(10 downto 0),
       dina  => data_in,
       douta => ram_data
     );
@@ -61,11 +74,22 @@ begin
   u_rom : rom_bios
     port map(
       clka  => clk,
-      addra => addr(14 downto 0),
+      addra => mux_addr(14 downto 0),
       douta => rom_data
     );
 
-  data_out <= rom_data when rom_sel = '1' else
+  mux_data <= rom_data when rom_sel = '1' else
               ram_data when ram_sel = '1' else
               (others => '0');
+
+  data_out <= mux_data;
+  dbg_rdata <= mux_data;
+
+  process(clk)
+  begin
+    if rising_edge(clk) then
+      dbg_req_d <= dbg_rd and dbg_halted;
+      dbg_ready <= dbg_req_d;
+    end if;
+  end process;
 end rtl;

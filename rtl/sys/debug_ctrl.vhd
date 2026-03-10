@@ -1,6 +1,9 @@
 library ieee;
 use ieee.std_logic_1164.all;
 
+library work;
+use work.hex_utils.all;
+
 entity debug_ctrl is
   port (
     clk            : in  std_logic;
@@ -8,25 +11,40 @@ entity debug_ctrl is
     rx_data_strobe : in  std_logic;
     tx_data        : out std_logic_vector(7 downto 0);
     tx_set         : out std_logic;
+    tx_ready       : in  std_logic;
     dbg_run        : out std_logic;
-    dbg_step       : out std_logic
+    dbg_step       : out std_logic;
+    dbg_halted     : out std_logic;
+    mem_addr       : out std_logic_vector(15 downto 0);
+    mem_rd         : out std_logic;
+    mem_rdata      : in  std_logic_vector(7 downto 0);
+    mem_ready      : in  std_logic
   );
 end debug_ctrl;
 
 architecture rtl of debug_ctrl is
   constant BOOT_GAP_CYCLES : natural := 50000;
+  type mem_cmd_state_t is (CMD_IDLE, CMD_WAIT_SPACE, CMD_HEX0, CMD_HEX1, CMD_HEX2, CMD_HEX3, CMD_WAIT_DATA, CMD_TX_HI, CMD_TX_LO);
 
   signal run_s          : std_logic := '0'; -- start paused by default
   signal boot_phase     : natural range 0 to 3 := 0;
   signal boot_gap_count : natural range 0 to BOOT_GAP_CYCLES := 0;
+  signal mem_cmd_state  : mem_cmd_state_t := CMD_IDLE;
+  signal addr_accum     : std_logic_vector(15 downto 0) := (others => '0');
+  signal byte_latched   : std_logic_vector(7 downto 0) := (others => '0');
+  signal mem_addr_s     : std_logic_vector(15 downto 0) := (others => '0');
+
 begin
   dbg_run <= run_s;
+  dbg_halted <= not run_s;
+  mem_addr <= mem_addr_s;
 
   process(clk)
   begin
     if rising_edge(clk) then
       tx_set <= '0';
       dbg_step <= '0';
+      mem_rd <= '0';
 
       if boot_phase = 0 then
         tx_data <= x"50"; -- 'P'
@@ -43,33 +61,116 @@ begin
         tx_data <= x"58"; -- 'X'
         tx_set <= '1';
         boot_phase <= 3;
+      elsif mem_cmd_state = CMD_WAIT_DATA then
+        mem_rd <= '1';
+        if mem_ready = '1' then
+          byte_latched <= mem_rdata;
+          mem_cmd_state <= CMD_TX_HI;
+        end if;
+      elsif mem_cmd_state = CMD_TX_HI then
+        if tx_ready = '1' then
+          tx_data <= nibble_hex(byte_latched(7 downto 4));
+          tx_set <= '1';
+          mem_cmd_state <= CMD_TX_LO;
+        end if;
+      elsif mem_cmd_state = CMD_TX_LO then
+        if tx_ready = '1' then
+          tx_data <= nibble_hex(byte_latched(3 downto 0));
+          tx_set <= '1';
+          mem_cmd_state <= CMD_IDLE;
+        end if;
       elsif rx_data_strobe = '1' then
-        case rx_data is
-          -- run
-          when x"72" | x"52" => -- r / R
-            run_s <= '1';
-            tx_data <= x"52";   -- 'R'
-            tx_set <= '1';
+        case mem_cmd_state is
+          when CMD_IDLE =>
+            case rx_data is
+              -- run
+              when x"72" | x"52" => -- r / R
+                run_s <= '1';
+                tx_data <= x"52";   -- 'R'
+                tx_set <= '1';
 
-          -- halt
-          when x"68" | x"48" => -- h / H
-            run_s <= '0';
-            tx_data <= x"48";   -- 'H'
-            tx_set <= '1';
+              -- halt
+              when x"68" | x"48" => -- h / H
+                run_s <= '0';
+                tx_data <= x"48";   -- 'H'
+                tx_set <= '1';
 
-          -- single step
-          when x"73" | x"53" => -- s / S
-            run_s <= '0';
-            dbg_step <= '1';
-            tx_data <= x"53";   -- 'S'
-            tx_set <= '1';
+              -- single step
+              when x"73" | x"53" => -- s / S
+                run_s <= '0';
+                dbg_step <= '1';
+                tx_data <= x"53";   -- 'S'
+                tx_set <= '1';
 
-          -- ignore line terminators commonly sent by serial terminals
-          when x"0A" | x"0D" => null;
+              -- memory read command
+              when x"6D" | x"4D" => -- m / M
+                if run_s = '0' then
+                  addr_accum <= (others => '0');
+                  mem_cmd_state <= CMD_WAIT_SPACE;
+                else
+                  tx_data <= x"3F";
+                  tx_set <= '1';
+                end if;
 
-          when others =>
-            tx_data <= x"3F";   -- '?'
-            tx_set <= '1';
+              -- ignore line terminators commonly sent by serial terminals
+              when x"0A" | x"0D" => null;
+
+              when others =>
+                tx_data <= x"3F";   -- '?'
+                tx_set <= '1';
+            end case;
+
+          when CMD_WAIT_SPACE =>
+            if rx_data = x"20" then
+              mem_cmd_state <= CMD_HEX0;
+            else
+              tx_data <= x"3F";
+              tx_set <= '1';
+              mem_cmd_state <= CMD_IDLE;
+            end if;
+
+          when CMD_HEX0 =>
+            if is_hex_char(rx_data) then
+              addr_accum(15 downto 12) <= hex_nibble(rx_data);
+              mem_cmd_state <= CMD_HEX1;
+            else
+              tx_data <= x"3F";
+              tx_set <= '1';
+              mem_cmd_state <= CMD_IDLE;
+            end if;
+
+          when CMD_HEX1 =>
+            if is_hex_char(rx_data) then
+              addr_accum(11 downto 8) <= hex_nibble(rx_data);
+              mem_cmd_state <= CMD_HEX2;
+            else
+              tx_data <= x"3F";
+              tx_set <= '1';
+              mem_cmd_state <= CMD_IDLE;
+            end if;
+
+          when CMD_HEX2 =>
+            if is_hex_char(rx_data) then
+              addr_accum(7 downto 4) <= hex_nibble(rx_data);
+              mem_cmd_state <= CMD_HEX3;
+            else
+              tx_data <= x"3F";
+              tx_set <= '1';
+              mem_cmd_state <= CMD_IDLE;
+            end if;
+
+          when CMD_HEX3 =>
+            if is_hex_char(rx_data) then
+              addr_accum(3 downto 0) <= hex_nibble(rx_data);
+              mem_addr_s <= addr_accum(15 downto 4) & hex_nibble(rx_data);
+              mem_cmd_state <= CMD_WAIT_DATA;
+            else
+              tx_data <= x"3F";
+              tx_set <= '1';
+              mem_cmd_state <= CMD_IDLE;
+            end if;
+
+          when others => null;
         end case;
       end if;
     end if;
