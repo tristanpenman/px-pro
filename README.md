@@ -24,7 +24,7 @@ The Papilio Pro features a [Xilinx Spartan 6 LX FPGA](https://docs.amd.com/v/u/e
 
 The development board allows expansion via 48 I/O pins:
 
-![Papilio Pro](./papilio-pro.jpg)
+![Papilio Pro](doc/papilio-pro.jpg)
 
 Key capabilities:
 
@@ -43,7 +43,7 @@ For the **Spartan-6 LX9 (XC6SLX9)** specifically:
 
 The current prototype makes use of the Papilio Arcade MegaWing, which provides a range of I/O ports:
 
-![Arcade MegaWing](./arcade-megawing.jpg)
+![Arcade MegaWing](doc/arcade-megawing.jpg)
 
 The MegaWing connects directly to the Papilio Pro via GPIO pins, and provides two SEGA-style controller ports, two PS/2 ports and a 3.5 audio jack.
 
@@ -121,3 +121,7 @@ px-pro/
 ```
 
 This might change. I'm dumping this here to keep me sane while the project initially takes shape.
+
+## License
+
+This project is distributed under the 3-Clause BSD License. See the LICENSE file for more information.
