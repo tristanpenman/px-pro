@@ -10,6 +10,8 @@ entity cpu_core is
     clk      : in std_logic;
     data_in  : in std_logic_vector(7 downto 0);
     data_out : out std_logic_vector(7 downto 0);
+    dbg_run  : in std_logic;
+    dbg_step : in std_logic;
     reset    : in std_logic;
     rw_n     : out std_logic;
     status   : out std_logic_vector(7 downto 0)
@@ -17,11 +19,15 @@ entity cpu_core is
 end cpu_core;
 
 architecture rtl of cpu_core is
-  constant enable_s : std_logic := '1';
-  constant mode_s   : std_logic_vector(1 downto 0) := "00"; -- plain 6502
-  signal a_t65      : std_logic_vector(23 downto 0);
-  signal dbg_t65    : T_t65_dbg;
+  constant mode_s : std_logic_vector(1 downto 0) := "00"; -- plain 6502
+  
+  signal a_t65    : std_logic_vector(23 downto 0);
+  signal enable_s : std_logic;
+  signal dbg_t65  : T_t65_dbg;
 begin
+  -- Execute continuously while running, or for one cycle when stepping.
+  enable_s <= dbg_run or dbg_step;
+
   u_t65: entity work.T65
     port map(
       Mode   => mode_s,    -- set the kind of processor we want

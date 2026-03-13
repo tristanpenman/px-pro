@@ -79,11 +79,13 @@ begin
 
   u_cpu: entity work.cpu_core
     port map(
-      clk      => clk_main,
-      reset    => reset,
       addr     => cpu_addr,
+      clk      => clk_main,
       data_in  => cpu_di,
       data_out => cpu_do,
+      dbg_run  => dbg_cpu_run,
+      dbg_step => dbg_cpu_step,
+      reset    => reset,
       rw_n     => cpu_rw_n,
       status   => dbg_cpu_status
     );
