@@ -97,6 +97,7 @@ Note that `debug_ctrl` is command-based, not a general full-byte echo interface.
 * `h` - halt execution
 * `r` - resume
 * `s` - single step
+* `p` - print CPU status register as two hex digits
 * `m XXXX` - read memory byte at hexadecimal address `XXXX` and print as two hex digits
 
 More will be added in time.

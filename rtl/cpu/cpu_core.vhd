@@ -1,6 +1,9 @@
 library ieee;
 use ieee.std_logic_1164.all;
 
+library work;
+use work.T65_Pack.all;
+
 entity cpu_core is
   port (
     clk      : in std_logic;
@@ -8,7 +11,8 @@ entity cpu_core is
     data_in  : in std_logic_vector(7 downto 0);
     addr     : out std_logic_vector(15 downto 0);
     data_out : out std_logic_vector(7 downto 0);
-    rw_n     : out std_logic
+    rw_n     : out std_logic;
+    status   : out std_logic_vector(7 downto 0)
   );
 end cpu_core;
 
@@ -16,6 +20,7 @@ architecture rtl of cpu_core is
   constant enable_s : std_logic := '1';
   constant mode_s   : std_logic_vector(1 downto 0) := "00"; -- plain 6502
   signal a_t65      : std_logic_vector(23 downto 0);
+  signal dbg_t65    : T_t65_dbg;
 begin
   u_t65: entity work.T65
     port map(
@@ -26,9 +31,11 @@ begin
       A      => a_t65,     -- 24-bit address
       DI     => data_in,   -- data input / split from bidirectional data bus
       DO     => data_out,  -- data output
-      R_W_n  => rw_n       -- whether to read or write from the bus
+      R_W_n  => rw_n,      -- whether to read or write from the bus
+      DEBUG  => dbg_t65
     );
    
   -- only 65C816 uses highest 8 bits, we just want 16 bits
   addr <= a_t65(15 downto 0);
+  status <= dbg_t65.P;
 end rtl;

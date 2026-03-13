@@ -10,15 +10,16 @@ entity debug_ctrl is
     rx_data        : in  std_logic_vector(7 downto 0);
     rx_data_strobe : in  std_logic;
     tx_data        : out std_logic_vector(7 downto 0);
-    tx_set         : out std_logic;
     tx_ready       : in  std_logic;
-    dbg_run        : out std_logic;
-    dbg_step       : out std_logic;
-    dbg_halted     : out std_logic;
-    mem_addr       : out std_logic_vector(15 downto 0);
-    mem_rd         : out std_logic;
-    mem_rdata      : in  std_logic_vector(7 downto 0);
-    mem_ready      : in  std_logic
+    tx_set         : out std_logic;
+    dbg_cpu_halted : out std_logic;
+    dbg_cpu_run    : out std_logic;
+    dbg_cpu_step   : out std_logic;
+    dbg_cpu_status : in  std_logic_vector(7 downto 0);
+    dbg_mem_addr   : out std_logic_vector(15 downto 0);
+    dbg_mem_rd     : out std_logic;
+    dbg_mem_rdata  : in  std_logic_vector(7 downto 0);
+    dbg_mem_ready  : in  std_logic
   );
 end debug_ctrl;
 
@@ -48,16 +49,16 @@ architecture rtl of debug_ctrl is
   signal mem_addr_s     : std_logic_vector(15 downto 0) := (others => '0');
 
 begin
-  dbg_run <= run_s;
-  dbg_halted <= not run_s;
-  mem_addr <= mem_addr_s;
+  dbg_cpu_run <= run_s;
+  dbg_cpu_halted <= not run_s;
+  dbg_mem_addr <= mem_addr_s;
 
   process(clk)
   begin
     if rising_edge(clk) then
       tx_set <= '0';
-      dbg_step <= '0';
-      mem_rd <= '0';
+      dbg_cpu_step <= '0';
+      dbg_mem_rd <= '0';
 
       if boot_phase = 0 then
         tx_data <= x"50"; -- 'P'
@@ -75,9 +76,9 @@ begin
         tx_set <= '1';
         boot_phase <= 3;
       elsif mem_cmd_state = CMD_WAIT_DATA then
-        mem_rd <= '1';
-        if mem_ready = '1' then
-          byte_latched <= mem_rdata;
+        dbg_mem_rd <= '1';
+        if dbg_mem_ready = '1' then
+          byte_latched <= dbg_mem_rdata;
           mem_cmd_state <= CMD_TX_HI;
         end if;
       elsif mem_cmd_state = CMD_TX_HI then
@@ -121,9 +122,14 @@ begin
               -- single step
               when x"73" | x"53" => -- s / S
                 run_s <= '0';
-                dbg_step <= '1';
+                dbg_cpu_step <= '1';
                 tx_data <= x"53";   -- 'S'
                 tx_set <= '1';
+
+              -- print status register
+              when x"70" | x"50" => -- p / P
+                byte_latched <= dbg_cpu_status;
+                mem_cmd_state <= CMD_TX_HI;
 
               -- memory read command
               when x"6D" | x"4D" => -- m / M
