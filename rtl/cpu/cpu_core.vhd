@@ -14,16 +14,18 @@ entity cpu_core is
     dbg_step : in std_logic;
     reset    : in std_logic;
     rw_n     : out std_logic;
-    status   : out std_logic_vector(7 downto 0)
+    status   : out std_logic_vector(7 downto 0);
+    pc       : out std_logic_vector(15 downto 0)
   );
 end cpu_core;
 
 architecture rtl of cpu_core is
   constant mode_s : std_logic_vector(1 downto 0) := "00"; -- plain 6502
-  
+
   signal a_t65    : std_logic_vector(23 downto 0);
   signal enable_s : std_logic;
   signal dbg_t65  : T_t65_dbg;
+  signal dbg_regs : std_logic_vector(63 downto 0);
 begin
   -- Execute continuously while running, or for one cycle when stepping.
   enable_s <= dbg_run or dbg_step;
@@ -38,10 +40,16 @@ begin
       DI     => data_in,   -- data input / split from bidirectional data bus
       DO     => data_out,  -- data output
       R_W_n  => rw_n,      -- whether to read or write from the bus
-      DEBUG  => dbg_t65
+      DEBUG  => dbg_t65,
+      REGS   => dbg_regs
     );
-   
+
   -- only 65C816 uses highest 8 bits, we just want 16 bits
   addr <= a_t65(15 downto 0);
+
+  -- extract status register for debugging
   status <= dbg_t65.P;
+
+  -- extract program counter for debugging
+  pc <= dbg_regs(63 downto 48);
 end rtl;

@@ -16,6 +16,7 @@ entity debug_ctrl is
     dbg_cpu_run    : out std_logic;
     dbg_cpu_step   : out std_logic;
     dbg_cpu_status : in  std_logic_vector(7 downto 0);
+    dbg_cpu_pc     : in  std_logic_vector(15 downto 0);
     dbg_mem_addr   : out std_logic_vector(15 downto 0);
     dbg_mem_rd     : out std_logic;
     dbg_mem_rdata  : in  std_logic_vector(7 downto 0);
@@ -37,7 +38,15 @@ architecture rtl of debug_ctrl is
     CMD_TX_HI,
     CMD_TX_HI_ACCEPT,
     CMD_TX_LO,
-    CMD_TX_LO_ACCEPT
+    CMD_TX_LO_ACCEPT,
+    CMD_TX_N3,
+    CMD_TX_N3_ACCEPT,
+    CMD_TX_N2,
+    CMD_TX_N2_ACCEPT,
+    CMD_TX_N1,
+    CMD_TX_N1_ACCEPT,
+    CMD_TX_N0,
+    CMD_TX_N0_ACCEPT
   );
 
   signal run_s          : std_logic := '0'; -- start paused by default
@@ -46,6 +55,7 @@ architecture rtl of debug_ctrl is
   signal mem_cmd_state  : mem_cmd_state_t := CMD_IDLE;
   signal addr_accum     : std_logic_vector(15 downto 0) := (others => '0');
   signal byte_latched   : std_logic_vector(7 downto 0) := (others => '0');
+  signal word_latched   : std_logic_vector(15 downto 0) := (others => '0');
   signal mem_addr_s     : std_logic_vector(15 downto 0) := (others => '0');
 
 begin
@@ -99,6 +109,46 @@ begin
           tx_set <= '1';
           mem_cmd_state <= CMD_TX_LO_ACCEPT;
         end if;
+      elsif mem_cmd_state = CMD_TX_N3 then
+        if tx_ready = '1' then
+          tx_data <= nibble_hex(word_latched(15 downto 12));
+          tx_set <= '1';
+          mem_cmd_state <= CMD_TX_N3_ACCEPT;
+        end if;
+      elsif mem_cmd_state = CMD_TX_N3_ACCEPT then
+        if tx_ready = '0' then
+          mem_cmd_state <= CMD_TX_N2;
+        end if;
+      elsif mem_cmd_state = CMD_TX_N2 then
+        if tx_ready = '1' then
+          tx_data <= nibble_hex(word_latched(11 downto 8));
+          tx_set <= '1';
+          mem_cmd_state <= CMD_TX_N2_ACCEPT;
+        end if;
+      elsif mem_cmd_state = CMD_TX_N2_ACCEPT then
+        if tx_ready = '0' then
+          mem_cmd_state <= CMD_TX_N1;
+        end if;
+      elsif mem_cmd_state = CMD_TX_N1 then
+        if tx_ready = '1' then
+          tx_data <= nibble_hex(word_latched(7 downto 4));
+          tx_set <= '1';
+          mem_cmd_state <= CMD_TX_N1_ACCEPT;
+        end if;
+      elsif mem_cmd_state = CMD_TX_N1_ACCEPT then
+        if tx_ready = '0' then
+          mem_cmd_state <= CMD_TX_N0;
+        end if;
+      elsif mem_cmd_state = CMD_TX_N0 then
+        if tx_ready = '1' then
+          tx_data <= nibble_hex(word_latched(3 downto 0));
+          tx_set <= '1';
+          mem_cmd_state <= CMD_TX_N0_ACCEPT;
+        end if;
+      elsif mem_cmd_state = CMD_TX_N0_ACCEPT then
+        if tx_ready = '0' then
+          mem_cmd_state <= CMD_IDLE;
+        end if;
       elsif mem_cmd_state = CMD_TX_LO_ACCEPT then
         if tx_ready = '0' then
           mem_cmd_state <= CMD_IDLE;
@@ -130,6 +180,11 @@ begin
               when x"70" | x"50" => -- p / P
                 byte_latched <= dbg_cpu_status;
                 mem_cmd_state <= CMD_TX_HI;
+
+              -- print program counter register
+              when x"63" | x"43" => -- c / C
+                word_latched <= dbg_cpu_pc;
+                mem_cmd_state <= CMD_TX_N3;
 
               -- memory read command
               when x"6D" | x"4D" => -- m / M
