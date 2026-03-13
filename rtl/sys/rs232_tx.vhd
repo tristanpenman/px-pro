@@ -9,10 +9,10 @@ entity rs232_tx is
   );
   port (
     clk         : in  std_logic;
-    tx          : out std_logic;
+    data        : in  std_logic_vector(7 downto 0);
     ready       : out std_logic;
     set         : in  std_logic;
-    data        : in  std_logic_vector(7 downto 0)
+    tx          : out std_logic
   );
 end rs232_tx;
 

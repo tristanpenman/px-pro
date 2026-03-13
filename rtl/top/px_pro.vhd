@@ -26,13 +26,13 @@ architecture rtl of px_pro is
   constant RESET  : std_logic := '1';
 
   -- system signals
-  signal clk_out1 : std_logic;
+  signal clk_main : std_logic;
 
   -- cpu signals
-  signal cpu_addr       : std_logic_vector(15 downto 0);
-  signal cpu_di         : std_logic_vector(7 downto 0);
-  signal cpu_do         : std_logic_vector(7 downto 0);
-  signal cpu_rw_n       : std_logic;
+  signal cpu_addr : std_logic_vector(15 downto 0);
+  signal cpu_di   : std_logic_vector(7 downto 0);
+  signal cpu_do   : std_logic_vector(7 downto 0);
+  signal cpu_rw_n : std_logic;
 
   -- cpu debug
   signal dbg_cpu_run    : std_logic;
@@ -60,12 +60,12 @@ begin
   u_clock : clock_divider
     port map (
       CLK_IN1  => clk,
-      CLK_OUT1 => clk_out1
+      CLK_OUT1 => clk_main
     );
 
   u_bus: entity work.sys_bus
     port map(
-      clk            => clk_out1,
+      clk            => clk_main,
       addr           => cpu_addr,
       rw_n           => cpu_rw_n,
       data_in        => cpu_do,
@@ -79,7 +79,7 @@ begin
 
   u_cpu: entity work.cpu_core
     port map(
-      clk      => clk_out1,
+      clk      => clk_main,
       reset    => reset,
       addr     => cpu_addr,
       data_in  => cpu_di,
@@ -90,7 +90,7 @@ begin
 
   u_ppu: entity work.ppu_core
     port map(
-      clk   => clk_out1,
+      clk   => clk_main,
       Red   => red,
       Green => green,
       Blue  => blue,
@@ -104,7 +104,7 @@ begin
       baud      => 9600      -- desired baud rate
     )
     port map (
-      clk         => clk_out1,
+      clk         => clk_main,
       data        => rx_data,
       data_strobe => rx_strobe,
       rx          => RX
@@ -116,7 +116,7 @@ begin
       baud      => 9600      -- desired baud rate
     )
     port map (
-      clk   => clk_out1,
+      clk   => clk_main,
       data  => tx_data,
       ready => tx_ready,
       set   => tx_set,
@@ -125,7 +125,7 @@ begin
 
   u_debug_ctrl: entity work.debug_ctrl
     port map (
-      clk => clk_out1,
+      clk => clk_main,
 
       -- cpu debug
       dbg_cpu_run    => dbg_cpu_run,

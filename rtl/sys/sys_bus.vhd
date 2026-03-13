@@ -3,16 +3,16 @@ use ieee.std_logic_1164.all;
 
 entity sys_bus is
   port (
-    clk            : in std_logic;
     addr           : in std_logic_vector(15 downto 0);
-    rw_n           : in std_logic;
+    clk            : in std_logic;
     data_in        : in std_logic_vector(7 downto 0);
     data_out       : out std_logic_vector(7 downto 0);
     dbg_cpu_halted : in std_logic;
     dbg_mem_addr   : in std_logic_vector(15 downto 0);
     dbg_mem_rd     : in std_logic;
     dbg_mem_rdata  : out std_logic_vector(7 downto 0);
-    dbg_mem_ready  : out std_logic
+    dbg_mem_ready  : out std_logic;
+    rw_n           : in std_logic
   );
 end sys_bus;
 
@@ -50,8 +50,10 @@ architecture rtl of sys_bus is
   signal rom_data : std_logic_vector(7 downto 0);
   signal mux_addr : std_logic_vector(15 downto 0);
   signal mux_rw_n : std_logic;
-  signal dbg_req_d : std_logic := '0';
   signal mux_data : std_logic_vector(7 downto 0);
+
+  -- debug
+  signal dbg_req_d : std_logic := '0';
 begin
   -- CPU owns bus when running. Debug can read only when halted.
   mux_addr <= dbg_mem_addr when (dbg_cpu_halted = '1' and dbg_mem_rd = '1') else addr;

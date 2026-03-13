@@ -9,9 +9,9 @@ entity rs232_rx is
   );
   port (
     clk         : in  std_logic;
-    rx          : in  std_logic;
     data        : out std_logic_vector(7 downto 0);
-    data_strobe : out std_logic
+    data_strobe : out std_logic;
+    rx          : in  std_logic
   );
 end rs232_rx;
 

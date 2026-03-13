@@ -6,11 +6,11 @@ use work.T65_Pack.all;
 
 entity cpu_core is
   port (
-    clk      : in std_logic;
-    reset    : in std_logic;
-    data_in  : in std_logic_vector(7 downto 0);
     addr     : out std_logic_vector(15 downto 0);
+    clk      : in std_logic;
+    data_in  : in std_logic_vector(7 downto 0);
     data_out : out std_logic_vector(7 downto 0);
+    reset    : in std_logic;
     rw_n     : out std_logic;
     status   : out std_logic_vector(7 downto 0)
   );
