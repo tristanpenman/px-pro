@@ -23,11 +23,19 @@ architecture rtl of px_pro is
   end component;
 
   -- constants
-  constant RESET  : std_logic := '1';
+  constant RESET_HOLD_CYCLES      : natural := 32;
+  constant RESET_FETCH_RUN_CYCLES : natural := 16;
 
   -- system signals
   signal clk_main : std_logic;
+  signal reset_n         : std_logic := '0';
+  signal reset_count     : natural range 0 to RESET_HOLD_CYCLES := 0;
+  signal reset_fetch_run : std_logic := '0';
+  signal reset_fetch_count : natural range 0 to RESET_FETCH_RUN_CYCLES := 0;
 
+  signal dbg_cpu_run_eff    : std_logic;
+  signal dbg_cpu_halted_eff : std_logic;
+  
   -- cpu signals
   signal cpu_addr : std_logic_vector(15 downto 0);
   signal cpu_di   : std_logic_vector(7 downto 0);
@@ -58,6 +66,40 @@ architecture rtl of px_pro is
   attribute KEEP : string;
   attribute KEEP of cpu_do : signal is "TRUE";
 begin
+  -- Hold CPU in reset for a short period at power-up so the core reliably
+  -- begins execution from the reset vector when run is enabled via UART.
+  process(clk_main)
+  begin
+    if rising_edge(clk_main) then
+      if reset_count = RESET_HOLD_CYCLES then
+        reset_n <= '1';
+      else
+        reset_count <= reset_count + 1;
+        reset_n <= '0';
+      end if;
+    end if;
+  end process;
+
+  -- After reset deasserts, force a short run window so T65 can fetch and
+  -- service the reset vector before control is considered halted by debugger.
+  process(clk_main)
+  begin
+    if rising_edge(clk_main) then
+      if reset_n = '0' then
+        reset_fetch_count <= 0;
+        reset_fetch_run <= '0';
+      elsif reset_fetch_count = RESET_FETCH_RUN_CYCLES then
+        reset_fetch_run <= '0';
+      else
+        reset_fetch_count <= reset_fetch_count + 1;
+        reset_fetch_run <= '1';
+      end if;
+    end if;
+  end process;
+
+  dbg_cpu_run_eff <= dbg_cpu_run or reset_fetch_run;
+  dbg_cpu_halted_eff <= dbg_cpu_halted and not reset_fetch_run;
+
   u_clock : clock_divider
     port map (
       CLK_IN1  => clk,
@@ -71,7 +113,7 @@ begin
       rw_n           => cpu_rw_n,
       data_in        => cpu_do,
       data_out       => cpu_di,
-      dbg_cpu_halted => dbg_cpu_halted,
+      dbg_cpu_halted => dbg_cpu_halted_eff,
       dbg_mem_addr   => dbg_mem_addr,
       dbg_mem_rd     => dbg_mem_rd,
       dbg_mem_rdata  => dbg_mem_rdata,
@@ -84,9 +126,9 @@ begin
       clk      => clk_main,
       data_in  => cpu_di,
       data_out => cpu_do,
-      dbg_run  => dbg_cpu_run,
+      dbg_run  => dbg_cpu_run_eff,
       dbg_step => dbg_cpu_step,
-      reset    => reset,
+      reset_n  => reset_n,
       rw_n     => cpu_rw_n,
       status   => dbg_cpu_status,
       pc       => dbg_cpu_pc

@@ -12,7 +12,7 @@ entity cpu_core is
     data_out : out std_logic_vector(7 downto 0);
     dbg_run  : in std_logic;
     dbg_step : in std_logic;
-    reset    : in std_logic;
+    reset_n  : in std_logic;
     rw_n     : out std_logic;
     status   : out std_logic_vector(7 downto 0);
     pc       : out std_logic_vector(15 downto 0)
@@ -35,7 +35,7 @@ begin
       Mode   => mode_s,    -- set the kind of processor we want
       clk    => clk,       -- wire up clock
       enable => enable_s,  -- enable process
-      res_n  => reset,     -- the _n suffix means active low (reset when 0)
+      res_n  => reset_n,   -- the _n suffix means active low (reset when 0)
       A      => a_t65,     -- 24-bit address
       DI     => data_in,   -- data input / split from bidirectional data bus
       DO     => data_out,  -- data output
