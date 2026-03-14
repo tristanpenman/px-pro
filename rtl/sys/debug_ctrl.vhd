@@ -71,9 +71,11 @@ begin
       dbg_mem_rd <= '0';
 
       if boot_phase = 0 then
-        tx_data <= x"50"; -- 'P'
-        tx_set <= '1';
-        boot_phase <= 1;
+        if tx_ready = '1' then
+          tx_data <= x"50"; -- 'P'
+          tx_set <= '1';
+          boot_phase <= 1;
+        end if;
       elsif boot_phase = 1 then
         if boot_gap_count = BOOT_GAP_CYCLES then
           boot_gap_count <= 0;
@@ -82,9 +84,11 @@ begin
           boot_gap_count <= boot_gap_count + 1;
         end if;
       elsif boot_phase = 2 then
-        tx_data <= x"58"; -- 'X'
-        tx_set <= '1';
-        boot_phase <= 3;
+        if tx_ready = '1' then
+          tx_data <= x"58"; -- 'X'
+          tx_set <= '1';
+          boot_phase <= 3;
+        end if;
       elsif mem_cmd_state = CMD_WAIT_DATA then
         dbg_mem_rd <= '1';
         if dbg_mem_ready = '1' then
