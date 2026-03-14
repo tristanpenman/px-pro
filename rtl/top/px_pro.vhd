@@ -39,7 +39,8 @@ architecture rtl of px_pro is
   signal cpu_addr : std_logic_vector(15 downto 0);
   signal cpu_di   : std_logic_vector(7 downto 0);
   signal cpu_do   : std_logic_vector(7 downto 0);
-  signal cpu_rw_n : std_logic;
+  signal cpu_rw_n    : std_logic;
+  signal cpu_ready_s : std_logic;
 
   -- cpu debug
   signal dbg_cpu_run        : std_logic;
@@ -125,7 +126,8 @@ begin
       dbg_mem_addr   => dbg_mem_addr,
       dbg_mem_rd     => dbg_mem_rd,
       dbg_mem_rdata  => dbg_mem_rdata,
-      dbg_mem_ready  => dbg_mem_ready
+      dbg_mem_ready  => dbg_mem_ready,
+      cpu_ready      => cpu_ready_s
     );
 
   u_cpu: entity work.cpu_core
@@ -136,6 +138,7 @@ begin
       data_out => cpu_do,
       dbg_run  => dbg_cpu_run_eff,
       dbg_step => dbg_cpu_step,
+      rdy      => cpu_ready_s,
       reset_n  => reset_n,
       rw_n     => cpu_rw_n,
       status   => dbg_cpu_status,

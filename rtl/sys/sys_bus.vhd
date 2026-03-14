@@ -12,7 +12,8 @@ entity sys_bus is
     dbg_mem_rd     : in std_logic;
     dbg_mem_rdata  : out std_logic_vector(7 downto 0);
     dbg_mem_ready  : out std_logic;
-    rw_n           : in std_logic
+    rw_n           : in std_logic;
+    cpu_ready      : out std_logic
   );
 end sys_bus;
 
@@ -53,7 +54,9 @@ architecture rtl of sys_bus is
   signal mux_data : std_logic_vector(7 downto 0);
 
   -- debug
-  signal dbg_req_d : std_logic := '0';
+  signal dbg_req_d        : std_logic := '0';
+  signal cpu_read_phase  : std_logic := '0';
+  signal cpu_ready_s     : std_logic := '0';
 begin
   -- CPU owns bus when running. Debug can read only when halted.
   mux_addr <= dbg_mem_addr when (dbg_cpu_halted = '1' and dbg_mem_rd = '1') else addr;
@@ -86,12 +89,24 @@ begin
 
   data_out <= mux_data;
   dbg_mem_rdata <= mux_data;
+  cpu_ready <= cpu_ready_s;
 
   process(clk)
   begin
     if rising_edge(clk) then
       dbg_req_d <= dbg_mem_rd and dbg_cpu_halted;
       dbg_mem_ready <= dbg_req_d;
+
+      if dbg_cpu_halted = '1' then
+        cpu_ready_s <= '0';
+        cpu_read_phase <= '0';
+      elsif rw_n = '0' then
+        cpu_ready_s <= '1';
+        cpu_read_phase <= '0';
+      else
+        cpu_ready_s <= cpu_read_phase;
+        cpu_read_phase <= not cpu_read_phase;
+      end if;
     end if;
   end process;
 end rtl;
