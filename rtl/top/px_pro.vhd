@@ -23,19 +23,18 @@ architecture rtl of px_pro is
   end component;
 
   -- constants
-  constant RESET_HOLD_CYCLES      : natural := 32;
-  constant RESET_FETCH_RUN_CYCLES : natural := 16;
+  constant RESET_HOLD_CYCLES : natural := 32;
 
   -- system signals
   signal clk_main : std_logic;
-  signal reset_n         : std_logic := '0';
-  signal reset_count     : natural range 0 to RESET_HOLD_CYCLES := 0;
-  signal reset_fetch_run : std_logic := '0';
-  signal reset_fetch_count : natural range 0 to RESET_FETCH_RUN_CYCLES := 0;
-
-  signal dbg_cpu_run_eff    : std_logic;
-  signal dbg_cpu_halted_eff : std_logic;
   
+  -- reset behaviour
+  signal reset_n                : std_logic := '0';
+  signal reset_count            : natural range 0 to RESET_HOLD_CYCLES := 0;
+  signal reset_vector_force_run : std_logic := '0';
+  signal reset_vec_fffc_seen    : std_logic := '0';
+  signal reset_vec_fffd_seen    : std_logic := '0';
+
   -- cpu signals
   signal cpu_addr : std_logic_vector(15 downto 0);
   signal cpu_di   : std_logic_vector(7 downto 0);
@@ -43,11 +42,13 @@ architecture rtl of px_pro is
   signal cpu_rw_n : std_logic;
 
   -- cpu debug
-  signal dbg_cpu_run    : std_logic;
-  signal dbg_cpu_step   : std_logic;
-  signal dbg_cpu_halted : std_logic;
-  signal dbg_cpu_status : std_logic_vector(7 downto 0);
-  signal dbg_cpu_pc     : std_logic_vector(15 downto 0);
+  signal dbg_cpu_run        : std_logic;
+  signal dbg_cpu_run_eff    : std_logic;
+  signal dbg_cpu_step       : std_logic;
+  signal dbg_cpu_halted     : std_logic;
+  signal dbg_cpu_halted_eff : std_logic;
+  signal dbg_cpu_pc         : std_logic_vector(15 downto 0);
+  signal dbg_cpu_status     : std_logic_vector(7 downto 0);
 
   -- mem debug
   signal dbg_mem_addr  : std_logic_vector(15 downto 0);
@@ -61,10 +62,6 @@ architecture rtl of px_pro is
   signal tx_data   : std_logic_vector(7 downto 0);
   signal tx_set    : std_logic;
   signal tx_ready  : std_logic;
-
-  -- temp (keep CPU and bus wired up)
-  attribute KEEP : string;
-  attribute KEEP of cpu_do : signal is "TRUE";
 begin
   -- Hold CPU in reset for a short period at power-up so the core reliably
   -- begins execution from the reset vector when run is enabled via UART.
@@ -80,25 +77,36 @@ begin
     end if;
   end process;
 
-  -- After reset deasserts, force a short run window so T65 can fetch and
-  -- service the reset vector before control is considered halted by debugger.
+  -- After reset deasserts, force the CPU to run until it has performed both
+  -- reset-vector fetch reads ($FFFC then $FFFD). This guarantees the initial
+  -- PC is loaded from ROM vectors even when debugger run mode defaults to halt.
   process(clk_main)
   begin
     if rising_edge(clk_main) then
       if reset_n = '0' then
-        reset_fetch_count <= 0;
-        reset_fetch_run <= '0';
-      elsif reset_fetch_count = RESET_FETCH_RUN_CYCLES then
-        reset_fetch_run <= '0';
+        reset_vector_force_run <= '0';
+        reset_vec_fffc_seen <= '0';
+        reset_vec_fffd_seen <= '0';
       else
-        reset_fetch_count <= reset_fetch_count + 1;
-        reset_fetch_run <= '1';
+        if reset_vec_fffd_seen = '0' then
+          reset_vector_force_run <= '1';
+        else
+          reset_vector_force_run <= '0';
+        end if;
+
+        if cpu_rw_n = '1' and cpu_addr = x"FFFC" then
+          reset_vec_fffc_seen <= '1';
+        end if;
+
+        if reset_vec_fffc_seen = '1' and cpu_rw_n = '1' and cpu_addr = x"FFFD" then
+          reset_vec_fffd_seen <= '1';
+        end if;
       end if;
     end if;
   end process;
 
-  dbg_cpu_run_eff <= dbg_cpu_run or reset_fetch_run;
-  dbg_cpu_halted_eff <= dbg_cpu_halted and not reset_fetch_run;
+  dbg_cpu_run_eff <= dbg_cpu_run or reset_vector_force_run;
+  dbg_cpu_halted_eff <= dbg_cpu_halted and not reset_vector_force_run;
 
   u_clock : clock_divider
     port map (
