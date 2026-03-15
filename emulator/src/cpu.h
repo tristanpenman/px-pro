@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include <vector>
 
 class Bus;
@@ -98,6 +99,47 @@ public:
         }
     }
 
+public:
+    using Microcode = uint8_t (CPU::*)();
+
+    struct AddressingMode
+    {
+        constexpr AddressingMode() = default;
+        [[nodiscard]] constexpr Microcode invoke() const { return m_method; }
+
+    private:
+        explicit constexpr AddressingMode(const Microcode method) : m_method(method) {}
+        Microcode m_method{};
+
+        friend class CPU;
+    };
+
+    struct Operation
+    {
+        constexpr Operation() = default;
+        [[nodiscard]] constexpr Microcode invoke() const { return m_method; }
+
+    private:
+        explicit constexpr Operation(const Microcode method) : m_method(method) {}
+        Microcode m_method{};
+
+        friend class CPU;
+    };
+
+    template<Microcode Method>
+    [[nodiscard]] static consteval AddressingMode AddrMode()
+    {
+        static_assert(isAddressingMode(Method), "Method is not a CPU addressing mode");
+        return AddressingMode(Method);
+    }
+
+    template<Microcode Method>
+    [[nodiscard]] static consteval Operation Op()
+    {
+        static_assert(isOperation(Method), "Method is not a CPU opcode implementation");
+        return Operation(Method);
+    }
+
 private:
     // Addressing modes
     //
@@ -147,17 +189,40 @@ private:
 
     uint8_t fetch();
 
-    // Pointer to a non-static member function, invoked like this:
-    //
-    //   (this->*instruction.addr_mode)();
-    //
-    using Microcode = uint8_t (CPU::*)();
+    static consteval bool isAddressingMode(const Microcode method)
+    {
+        return method == &CPU::IMP || method == &CPU::IMM ||
+               method == &CPU::ZP0 || method == &CPU::ZPX ||
+               method == &CPU::ZPY || method == &CPU::REL ||
+               method == &CPU::ABS || method == &CPU::ABX ||
+               method == &CPU::ABY || method == &CPU::IND ||
+               method == &CPU::IZX || method == &CPU::IZY;
+    }
+
+    static consteval bool isOperation(const Microcode method)
+    {
+        return method == &CPU::ADC || method == &CPU::AND || method == &CPU::ASL || method == &CPU::BCC ||
+               method == &CPU::BCS || method == &CPU::BEQ || method == &CPU::BIT || method == &CPU::BMI ||
+               method == &CPU::BNE || method == &CPU::BPL || method == &CPU::BRK || method == &CPU::BVC ||
+               method == &CPU::BVS || method == &CPU::CLC || method == &CPU::CLD || method == &CPU::CLI ||
+               method == &CPU::CLV || method == &CPU::CMP || method == &CPU::CPX || method == &CPU::CPY ||
+               method == &CPU::DEC || method == &CPU::DEX || method == &CPU::DEY || method == &CPU::EOR ||
+               method == &CPU::INC || method == &CPU::INX || method == &CPU::INY || method == &CPU::JMP ||
+               method == &CPU::JSR || method == &CPU::LDA || method == &CPU::LDX || method == &CPU::LDY ||
+               method == &CPU::LSR || method == &CPU::NOP || method == &CPU::ORA || method == &CPU::PHA ||
+               method == &CPU::PHP || method == &CPU::PLA || method == &CPU::PLP || method == &CPU::ROL ||
+               method == &CPU::ROR || method == &CPU::RTI || method == &CPU::RTS || method == &CPU::SBC ||
+               method == &CPU::SEC || method == &CPU::SED || method == &CPU::SEI || method == &CPU::STA ||
+               method == &CPU::STX || method == &CPU::STY || method == &CPU::TAX || method == &CPU::TAY ||
+               method == &CPU::TSX || method == &CPU::TXA || method == &CPU::TXS || method == &CPU::TYA ||
+               method == &CPU::XXX;
+    }
 
     struct Instruction
     {
         std::string name;
-        Microcode operate;
-        Microcode addr_mode;
+        Operation operate;
+        AddressingMode addr_mode;
         uint8_t cycles;
     };
 

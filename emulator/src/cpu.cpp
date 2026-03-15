@@ -8,17 +8,17 @@
 
 std::vector<CPU::Instruction> CPU::s_lookup{
     // row 0x0
-    { "BRK", &CPU::BRK, &CPU::IMM, 7 }, // 0x00
-    { "ORA", &CPU::ORA, &CPU::IZX, 6 }, // 0x01
-    { "???", &CPU::XXX, &CPU::IMP, 2 }, // 0x02
-    { "???", &CPU::XXX, &CPU::IMP, 2 }, // 0x03
-    { "???", &CPU::XXX, &CPU::IMP, 2 }, // 0x04
-    { "ORA", &CPU::ORA, &CPU::ZP0, 3 }, // 0x05
-    { "ASL", &CPU::ASL, &CPU::ZP0, 5 }, // 0x06
-    { "???", &CPU::XXX, &CPU::IMP, 5 }, // 0x07
+    { "BRK", Op<&CPU::BRK>(), AddrMode<&CPU::IMM>(), 7 }, // 0x00
+    { "ORA", Op<&CPU::ORA>(), AddrMode<&CPU::IZX>(), 6 }, // 0x01
+    { "???", Op<&CPU::XXX>(), AddrMode<&CPU::IMP>(), 2 }, // 0x02
+    { "???", Op<&CPU::XXX>(), AddrMode<&CPU::IMP>(), 2 }, // 0x03
+    { "???", Op<&CPU::XXX>(), AddrMode<&CPU::IMP>(), 2 }, // 0x04
+    { "ORA", Op<&CPU::ORA>(), AddrMode<&CPU::ZP0>(), 3 }, // 0x05
+    { "ASL", Op<&CPU::ASL>(), AddrMode<&CPU::ZP0>(), 5 }, // 0x06
+    { "???", Op<&CPU::XXX>(), AddrMode<&CPU::IMP>(), 5 }, // 0x07
     {},
     {},
-    { "ASL", &CPU::ASL, &CPU::IMP, 2 }, // 0x0A
+    { "ASL", Op<&CPU::ASL>(), AddrMode<&CPU::IMP>(), 2 }, // 0x0A
     {},
     {},
     {},
@@ -44,10 +44,10 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "EOR", &CPU::EOR, &CPU::IMM, 2 }, // 0x49
+    { "EOR", Op<&CPU::EOR>(), AddrMode<&CPU::IMM>(), 2 }, // 0x49
     {},
     {},
-    { "JMP", &CPU::JMP, &CPU::ABS, 3 }, // 0x4C
+    { "JMP", Op<&CPU::JMP>(), AddrMode<&CPU::ABS>(), 3 }, // 0x4C
     {},
     {},
     {},
@@ -68,13 +68,13 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "JMP", &CPU::JMP, &CPU::IND, 5 }, // 0x6C
+    { "JMP", Op<&CPU::JMP>(), AddrMode<&CPU::IND>(), 5 }, // 0x6C
     {},
     {},
     {},
 
     // row 0x7
-    { "BVS", &CPU::BVS, &CPU::REL, 2 /**/ }, // 0x70
+    { "BVS", Op<&CPU::BVS>(), AddrMode<&CPU::REL>(), 2 /**/ }, // 0x70
     {},
     {},
     {},
@@ -82,7 +82,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "SEI", &CPU::SEI, &CPU::IMP, 2 }, // 0x78
+    { "SEI", Op<&CPU::SEI>(), AddrMode<&CPU::IMP>(), 2 }, // 0x78
     {},
     {},
     {},
@@ -97,7 +97,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "STA",  &CPU::STA, &CPU::ZP0, 3 }, // 0x85
+    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::ZP0>(), 3 }, // 0x85
     {},
     {},
     {},
@@ -105,13 +105,13 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "STA", &CPU::STA, &CPU::ABS, 4 }, // 0x8D
+    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::ABS>(), 4 }, // 0x8D
     {},
     {},
 
     // row 0x9
     {},
-    { "STA", &CPU::STA, &CPU::IZY, 6 }, // 0x91
+    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::IZY>(), 6 }, // 0x91
     {},
     {},
     {},
@@ -119,48 +119,48 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "STA", &CPU::STA, &CPU::ABY, 5 }, // 0x99
-    { "TXS", &CPU::TXS, &CPU::IMP, 2 }, // 0x9A
+    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::ABY>(), 5 }, // 0x99
+    { "TXS", Op<&CPU::TXS>(), AddrMode<&CPU::IMP>(), 2 }, // 0x9A
     {},
     {},
-    { "STA", &CPU::STA, &CPU::ABX, 5 }, // 0x9D
+    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::ABX>(), 5 }, // 0x9D
     {},
     {},
 
     // row 0xA
-    { "LDY", &CPU::LDY, &CPU::IMM, 2 }, // 0xA0
-    { "LDA", &CPU::LDA, &CPU::IZX, 6 }, // 0xA1
-    { "LDX", &CPU::LDX, &CPU::IMM, 2 }, // 0xA2
+    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::IMM>(), 2 }, // 0xA0
+    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::IZX>(), 6 }, // 0xA1
+    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::IMM>(), 2 }, // 0xA2
     {}, // 0xA3
-    { "LDY", &CPU::LDY, &CPU::ZP0, 3 }, // 0xA4
-    { "LDA", &CPU::LDA, &CPU::ZP0, 3 }, // 0xA5
-    { "LDX", &CPU::LDX, &CPU::ZP0, 3 }, // 0xA6
+    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::ZP0>(), 3 }, // 0xA4
+    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ZP0>(), 3 }, // 0xA5
+    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::ZP0>(), 3 }, // 0xA6
     {}, // 0xA7
     {}, // 0xA8
-    { "LDA", &CPU::LDA, &CPU::IMM, 2 }, // 0xA9
+    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::IMM>(), 2 }, // 0xA9
     {}, // 0xAA
     {}, // 0xAB
-    { "LDY", &CPU::LDY, &CPU::ABS, 4 }, // 0xAC
-    { "LDA", &CPU::LDA, &CPU::ABS, 4 }, // 0xAD
-    { "LDX", &CPU::LDX, &CPU::ABS, 4 }, // 0xAE
+    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::ABS>(), 4 }, // 0xAC
+    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ABS>(), 4 }, // 0xAD
+    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::ABS>(), 4 }, // 0xAE
     {}, // 0xAF
 
     // row 0xB
     {}, // 0xB0
-    { "LDA", &CPU::LDA, &CPU::IZY, 6 }, // 0xB1
+    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::IZY>(), 6 }, // 0xB1
     {}, // 0xB2
     {}, // 0xB3
-    { "LDY", &CPU::LDY, &CPU::ZPX, 4 }, // 0xB4
-    { "LDA", &CPU::LDA, &CPU::ZPX, 4 }, // 0xB5
-    { "LDX", &CPU::LDX, &CPU::ZPY, 4 }, // 0xB6
+    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::ZPX>(), 4 }, // 0xB4
+    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ZPX>(), 4 }, // 0xB5
+    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::ZPY>(), 4 }, // 0xB6
     {}, // 0xB7
     {}, // 0xB8
-    { "LDA", &CPU::LDA, &CPU::ABY, 4 }, // 0xB9
+    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ABY>(), 4 }, // 0xB9
     {}, // 0xBA
     {}, // 0xBB
-    { "LDY", &CPU::LDY, &CPU::ABX, 4 }, // 0xBC
-    { "LDA", &CPU::LDA, &CPU::ABX, 4 }, // 0xBD
-    { "LDX", &CPU::LDX, &CPU::ABY, 4 }, // 0xBE
+    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::ABX>(), 4 }, // 0xBC
+    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ABX>(), 4 }, // 0xBD
+    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::ABY>(), 4 }, // 0xBE
     {},
 
     // row 0xC
@@ -170,11 +170,11 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "DEC", &CPU::DEC, &CPU::ZP0, 5 }, // 0xC6
+    { "DEC", Op<&CPU::DEC>(), AddrMode<&CPU::ZP0>(), 5 }, // 0xC6
     {},
-    { "INY", &CPU::INY, &CPU::IMP, 2 }, // 0xC8
+    { "INY", Op<&CPU::INY>(), AddrMode<&CPU::IMP>(), 2 }, // 0xC8
     {},
-    { "DEX", &CPU::DEX, &CPU::IMP, 2 }, // 0xCA
+    { "DEX", Op<&CPU::DEX>(), AddrMode<&CPU::IMP>(), 2 }, // 0xCA
     {},
     {},
     {},
@@ -182,7 +182,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xD
-    { "BNE", &CPU::BNE, &CPU::REL, 2 }, // 0xD0
+    { "BNE", Op<&CPU::BNE>(), AddrMode<&CPU::REL>(), 2 }, // 0xD0
     {},
     {},
     {},
@@ -190,7 +190,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "CLD", &CPU::CLD, &CPU::IMP, 2 }, // 0xD8
+    { "CLD", Op<&CPU::CLD>(), AddrMode<&CPU::IMP>(), 2 }, // 0xD8
     {},
     {},
     {},
@@ -200,15 +200,15 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xE
-    { "CPX", &CPU::CPX, &CPU::IMM, 2 },
+    { "CPX", Op<&CPU::CPX>(), AddrMode<&CPU::IMM>(), 2 },
     {},
     {},
     {},
     {},
     {},
-    { "INC", &CPU::INC, &CPU::ZP0, 5 }, // 0xE6
+    { "INC", Op<&CPU::INC>(), AddrMode<&CPU::ZP0>(), 5 }, // 0xE6
     {},
-    { "INX", &CPU::INX, &CPU::IMP, 2 }, // 0xE8
+    { "INX", Op<&CPU::INX>(), AddrMode<&CPU::IMP>(), 2 }, // 0xE8
     {},
     {},
     {},
@@ -218,7 +218,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xF
-    { "BEQ", &CPU::BEQ, &CPU::REL, 2 },
+    { "BEQ", Op<&CPU::BEQ>(), AddrMode<&CPU::REL>(), 2 },
     {},
     {},
     {},
@@ -284,7 +284,7 @@ void CPU::step()
 
         const auto &instruction = s_lookup[m_opcode];
 
-        if (!instruction.addr_mode || !instruction.operate) {
+        if (!instruction.addr_mode.invoke() || !instruction.operate.invoke()) {
             std::stringstream ss;
             ss << "opcode 0x" << std::hex << static_cast<int>(m_opcode) << " not implemented";
             throw std::runtime_error(ss.str());
@@ -294,10 +294,10 @@ void CPU::step()
         m_cycles = instruction.cycles;
 
         // read from memory if necessary
-        bool extraCycle = (this->*instruction.addr_mode)();
+        bool extraCycle = (this->*instruction.addr_mode.invoke())();
 
         // execute instruction
-        extraCycle &= (this->*instruction.operate)();
+        extraCycle &= (this->*instruction.operate.invoke())();
 
         if (extraCycle) {
             m_cycles++;
@@ -486,7 +486,7 @@ uint8_t CPU::ASL()
     setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
     setStatusFlag(kNegative, temp & 0x0080);
 
-    if (s_lookup[m_opcode].addr_mode == &CPU::IMP) {
+    if (s_lookup[m_opcode].addr_mode.invoke() == &CPU::IMP) {
         m_a = temp & 0x00FF;
     } else {
         m_bus->write(m_addr_abs, temp & 0x00FF);
@@ -724,7 +724,7 @@ uint8_t CPU::XXX()
 
 uint8_t CPU::fetch()
 {
-    if (s_lookup[m_opcode].addr_mode != &CPU::IMP) {
+    if (s_lookup[m_opcode].addr_mode.invoke() != &CPU::IMP) {
         m_fetched = m_bus->read(m_addr_abs);
     }
 
