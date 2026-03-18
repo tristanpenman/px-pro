@@ -68,7 +68,7 @@ The current project structure is:
 px-pro/
 ├─ emulator/                      # Source code for an emulator
 │  ├─ src/
-│  ├─ thirdparty/                 # Third party dependencies
+│  ├─ test/                       # Test suite
 │  └─ CMakeLists.txt
 ├─ notes/                         # Initial ideas and research
 │  ├─ cpu.md
@@ -80,18 +80,23 @@ px-pro/
 │  │  ├─ bios.cfg
 │  │  ├─ bios.bin
 │  │  └─ Makefile                 # Build BIOS ROM for milestone 1
-│  └─ samples/
-│     └─ hello/                   # minimal PRG/CHR sample
-│        ├─ hello.cfg
-│        ├─ hello.s               # Assembly for hello world example
-│        └─ Makefile
+│  ├─ samples/
+│  │  ├─ checkerboard/            # minimal FB example
+│  │  |  ├─ checkerboard.cfg
+│  │  |  ├─ checkerboard.s
+│  │  |  └─ Makefile
+│  │  └─ hello/                   # minimal PRG/CHR sample
+│  │     ├─ hello.cfg
+│  │     ├─ hello.s
+│  │     └─ Makefile
+│  └─ coe.py                      # script for converting .bin files to .coe
 ├─ rtl/                           # VHDL sources for Xilinx ISE
 │  ├─ bus/
 │  │  ├─ bus_arbiter.vhd
 │  │  ├─ bus_decode.vhd
 │  │  └─ bus_mmu.vhd
 │  ├─ cpu/
-│  │  ├─ T65
+│  │  ├─ T65/
 │  │  │  ├─ T65.vhd               # T65 6502 core
 │  │  │  └─ ...
 │  │  ├─ cpu_core.vhd             # Main CPU core (wrapper for T65)
@@ -115,7 +120,6 @@ px-pro/
 │     ├─ papilio_pro/
 │     │  └─ constraints.ucf       # Papilio Pro constraints
 │     └─ px_pro.vhd               # Top-level RTL
-|
 ├─ PLAN.md
 └─ README.md
 ```
