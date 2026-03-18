@@ -17,7 +17,76 @@
 extern std::shared_ptr<Bus> g_bus;
 extern std::shared_ptr<CPU> g_cpu;
 
+namespace {
+
 constexpr ImVec4 clear_color(0.1f, 0.18f, 0.24f, 1.00f);
+
+constexpr const char* kDisassemblyWindowName = "Disassembly";
+constexpr const char* kMemoryWindowName = "Raw Memory";
+constexpr const char* kFramebufferWindowName = "Framebuffer";
+constexpr const char* kCpuWindowName = "CPU Status";
+
+void generate_dockspace_layout()
+{
+    ImGuiWindowFlags host_window_flags =
+          ImGuiWindowFlags_NoDocking
+        | ImGuiWindowFlags_NoTitleBar
+        | ImGuiWindowFlags_NoCollapse
+        | ImGuiWindowFlags_NoResize
+        | ImGuiWindowFlags_NoMove
+        | ImGuiWindowFlags_NoBringToFrontOnFocus
+        | ImGuiWindowFlags_NoNavFocus;
+
+    const ImGuiViewport* viewport = ImGui::GetMainViewport();
+    ImGui::SetNextWindowPos(viewport->Pos);
+    ImGui::SetNextWindowSize(viewport->Size);
+    ImGui::SetNextWindowViewport(viewport->ID);
+
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::Begin("MainDockspaceHost", nullptr, host_window_flags);
+    ImGui::PopStyleVar(3);
+
+    const ImGuiID dockspace_id = ImGui::GetID("MainDockspace");
+    ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
+
+    static bool initialized = false;
+    if (!initialized) {
+        initialized = true;
+
+        ImGui::DockBuilderRemoveNode(dockspace_id);
+        ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
+        ImGui::DockBuilderSetNodeSize(dockspace_id, viewport->Size);
+
+        // Right side gets fixed starting proportions like BGB's framebuffer/status column.
+        ImGuiID left_node = dockspace_id;
+        ImGuiID right_node = ImGui::DockBuilderSplitNode(left_node, ImGuiDir_Right, 0.34f, nullptr, &left_node);
+
+        // Left side: disassembly (top) + resizable raw memory (bottom).
+        ImGuiID memory_node = left_node;
+        ImGuiID disassembly_node = ImGui::DockBuilderSplitNode(memory_node, ImGuiDir_Up, 0.62f, nullptr, &memory_node);
+
+        // Right side: framebuffer (top) + CPU status (bottom).
+        ImGuiID cpu_node = right_node;
+        ImGuiID framebuffer_node = ImGui::DockBuilderSplitNode(cpu_node, ImGuiDir_Up, 0.67f, nullptr, &cpu_node);
+
+        ImGui::DockBuilderDockWindow(kDisassemblyWindowName, disassembly_node);
+        ImGui::DockBuilderDockWindow(kMemoryWindowName, memory_node);
+        ImGui::DockBuilderDockWindow(kFramebufferWindowName, framebuffer_node);
+        ImGui::DockBuilderDockWindow(kCpuWindowName, cpu_node);
+
+        // Optional extra windows can float and be docked by the user.
+        ImGui::DockBuilderDockWindow("ROM", memory_node);
+        ImGui::DockBuilderDockWindow("FB", memory_node);
+
+        ImGui::DockBuilderFinish(dockspace_id);
+    }
+
+    ImGui::End();
+}
+
+} // namespace
 
 static void glfw_error_callback(const int error, const char* description)
 {
@@ -31,7 +100,7 @@ void generate_cpu_window()
     static bool running = false;
     static std::string error_message;
 
-    ImGui::Begin("CPU");
+    ImGui::Begin(kCpuWindowName);
 
     bool disabled = false;
     if (halted) {
@@ -127,6 +196,36 @@ void generate_cpu_window()
     ImGui::End();
 }
 
+void generate_disassembly_window()
+{
+    ImGui::Begin(kDisassemblyWindowName);
+    ImGui::Text("PC-centric listing (approximate disassembly)");
+    ImGui::Separator();
+
+    const uint16_t pc = g_cpu->pc();
+    constexpr uint16_t kLinesBefore = 24;
+    constexpr uint16_t kLinesAfter = 64;
+    const uint16_t start = static_cast<uint16_t>(pc - kLinesBefore);
+    const uint16_t end = static_cast<uint16_t>(pc + kLinesAfter);
+
+    if (ImGui::BeginChild("disassembly_scroll_region", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar)) {
+        for (uint16_t addr = start; addr != end; ++addr) {
+            const uint8_t opcode = g_bus->read(addr);
+
+            if (addr == pc) {
+                ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.85f, 1.0f, 1.0f));
+                ImGui::Text("> %04X   %02X   db", addr, opcode);
+                ImGui::PopStyleColor();
+            } else {
+                ImGui::Text("  %04X   %02X   db", addr, opcode);
+            }
+        }
+    }
+
+    ImGui::EndChild();
+    ImGui::End();
+}
+
 void generate_memory_window(const char *name, const uint16_t base_addr, const size_t byte_count)
 {
     ImGui::Begin(name);
@@ -213,7 +312,7 @@ void generate_framebuffer_window()
         GL_UNSIGNED_BYTE,
         rgb_data.data());
 
-    ImGui::Begin("Framebuffer");
+    ImGui::Begin(kFramebufferWindowName);
     ImGui::Text("Source range: 0x4000 - 0x201FF (12bpp, RGB444)");
     ImGui::Separator();
 
@@ -252,7 +351,8 @@ int main_window()
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    const ImGuiIO& io = ImGui::GetIO();
+    ImGuiIO& io = ImGui::GetIO();
+    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
     // Style
     ImGui::StyleColorsDark();
@@ -274,11 +374,13 @@ int main_window()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        generate_cpu_window();
-        generate_memory_window("RAM", 0, 0x0800);
+        generate_dockspace_layout();
+        generate_disassembly_window();
+        generate_memory_window(kMemoryWindowName, 0, 0x0800);
         generate_memory_window("ROM", 0x8000, 0x8000);
         generate_memory_window("FB", 0x4000, 0x1C200);
         generate_framebuffer_window();
+        generate_cpu_window();
         generate_status_bar(io);
 
         // Rendering
