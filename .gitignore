@@ -87,6 +87,14 @@ _xmsgs/
 *.cmd_log
 *.log
 
+# simulation outputs (unsure)
+*/fuse.xmsgs
+*/fuseRelaunch.cmd
+*/isim.cmd
+*/rom_bios.mif
+*/xilinxsim.ini
+*/*_isim_beh.exe
+
 # gcc output
 a.out
 
