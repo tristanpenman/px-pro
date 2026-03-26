@@ -26,10 +26,40 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0x1
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    { "CLC", Op<&CPU::CLC>(), AddrMode<&CPU::IMP>(), 2 }, // 0x18
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
 
     // row 0x2
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    { "JSR", Op<&CPU::JSR>(), AddrMode<&CPU::ABS>(), 6 }, // 0x20
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    { "AND", Op<&CPU::AND>(), AddrMode<&CPU::IMM>(), 2 }, // 0x29
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
 
     // row 0x3
     {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
@@ -56,7 +86,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
 
     // row 0x6
-    {},
+    { "RTS", Op<&CPU::RTS>(), AddrMode<&CPU::IMP>(), 6 }, // 0x60
     {},
     {},
     {},
@@ -138,7 +168,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {}, // 0xA7
     {}, // 0xA8
     { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::IMM>(), 2 }, // 0xA9
-    {}, // 0xAA
+    { "TAX", Op<&CPU::TAX>(), AddrMode<&CPU::IMP>(), 2 }, // 0xAA
     {}, // 0xAB
     { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::ABS>(), 4 }, // 0xAC
     { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ABS>(), 4 }, // 0xAD
@@ -173,7 +203,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     { "DEC", Op<&CPU::DEC>(), AddrMode<&CPU::ZP0>(), 5 }, // 0xC6
     {},
     { "INY", Op<&CPU::INY>(), AddrMode<&CPU::IMP>(), 2 }, // 0xC8
-    {},
+    { "CMP", Op<&CPU::CMP>(), AddrMode<&CPU::IMM>(), 2 }, // 0xC9
     { "DEX", Op<&CPU::DEX>(), AddrMode<&CPU::IMP>(), 2 }, // 0xCA
     {},
     {},
@@ -478,6 +508,16 @@ uint8_t CPU::IZY()
 //
 // See https://www.masswerk.at/6502/6502_instruction_set.html for details
 
+uint8_t CPU::AND()
+{
+    m_a &= fetch();
+
+    setStatusFlag(kZero, m_a == 0);
+    setStatusFlag(kNegative, m_a & 0x80); // high bit set = negative
+
+    return 0;
+}
+
 uint8_t CPU::ASL()
 {
     const uint16_t temp = static_cast<uint16_t>(fetch()) << 1;
@@ -568,6 +608,12 @@ uint8_t CPU::BVS()
         m_pc = m_addr_abs;
     }
 
+    return 0;
+}
+
+uint8_t CPU::CLC()
+{
+    setStatusFlag(kCarry, false);
     return 0;
 }
 
@@ -662,6 +708,21 @@ uint8_t CPU::JMP()
     return 0;
 }
 
+// Jump to New Location Saving Return Address
+uint8_t CPU::JSR()
+{
+    // previous address
+    const uint16_t prev_pc = m_pc - 1;
+
+    m_bus->write(0x0100 | m_sp, prev_pc >> 8);
+    m_sp--;
+    m_bus->write(0x0100 | m_sp, prev_pc & 0x00FF);
+    m_sp--;
+
+    m_pc = m_addr_abs;
+    return 0;
+}
+
 uint8_t CPU::LDA()
 {
     m_a = fetch();
@@ -699,6 +760,17 @@ uint8_t CPU::ORA()
     return 0;
 }
 
+uint8_t CPU::RTS()
+{
+    m_sp++;
+    m_pc = static_cast<uint16_t>(m_bus->read(0x0100 + m_sp));
+    m_sp++;
+    m_pc |= static_cast<uint16_t>(m_bus->read(0x0100 + m_sp)) << 8;
+    m_pc++;
+
+    return 0;
+}
+
 uint8_t CPU::SEI()
 {
     setStatusFlag(kInterruptDisable, true);
@@ -708,6 +780,16 @@ uint8_t CPU::SEI()
 uint8_t CPU::STA()
 {
     m_bus->write(m_addr_abs, m_a);
+    return 0;
+}
+
+uint8_t CPU::TAX()
+{
+    m_x = m_a;
+
+    setStatusFlag(kZero, m_x == 0);
+    setStatusFlag(kNegative, m_x & 0x80); // high bit set = negative
+
     return 0;
 }
 
