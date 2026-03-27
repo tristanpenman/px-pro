@@ -205,6 +205,20 @@ TEST_F(CpuTest, OraZeroPageCombinesWithAccumulator)
     });
 }
 
+TEST_F(CpuTest, AndImmediateMasksAccumulator)
+{
+    RunOpcodeTestCase({
+        .name = "AND #$0F",
+        .opcode = { 0x29, 0x0F },
+        .pre_cpu = { .a = 0xF0 },
+        .post_cpu = {
+            .a = 0x00,
+            .pc = kProgramStart + 2,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kZero),
+        },
+    });
+}
+
 TEST_F(CpuTest, AslZeroPageShiftsMemoryAndSetsCarry)
 {
     SetResetVector(kProgramStart);
@@ -263,6 +277,16 @@ TEST_F(CpuTest, SeiSetsInterruptDisableFlag)
     EXPECT_EQ(cpu->status() & CPU::kInterruptDisable, CPU::kInterruptDisable);
 }
 
+TEST_F(CpuTest, ClcClearsCarryFlag)
+{
+    RunOpcodeTestCase({
+        .name = "CLC",
+        .opcode = { 0x18 },
+        .pre_cpu = { .status = static_cast<uint8_t>(CPU::kUnused | CPU::kCarry) },
+        .post_cpu = { .status = static_cast<uint8_t>(CPU::kUnused), .pc = kProgramStart + 1 },
+    });
+}
+
 TEST_F(CpuTest, CldClearsDecimalFlag)
 {
     RunOpcodeTestCase({
@@ -270,6 +294,60 @@ TEST_F(CpuTest, CldClearsDecimalFlag)
         .opcode = { 0xD8 },
         .pre_cpu = { .status = static_cast<uint8_t>(CPU::kUnused | CPU::kDecimal) },
         .post_cpu = { .status = static_cast<uint8_t>(CPU::kUnused), .pc = kProgramStart + 1 },
+    });
+}
+
+TEST_F(CpuTest, CmpImmediateSetsCarryWhenAccumulatorIsGreaterOrEqual)
+{
+    RunOpcodeTestCase({
+        .name = "CMP #$2F",
+        .opcode = { 0xC9, 0x2F },
+        .pre_cpu = { .a = 0x30 },
+        .post_cpu = {
+            .pc = kProgramStart + 2,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kCarry),
+        },
+    });
+}
+
+TEST_F(CpuTest, TaxTransfersAccumulatorToXAndSetsNegative)
+{
+    RunOpcodeTestCase({
+        .name = "TAX",
+        .opcode = { 0xAA },
+        .pre_cpu = { .a = 0x80 },
+        .post_cpu = {
+            .x = 0x80,
+            .pc = kProgramStart + 1,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kNegative),
+        },
+    });
+}
+
+TEST_F(CpuTest, JsrPushesReturnAddressAndUpdatesProgramCounter)
+{
+    RunOpcodeTestCase({
+        .name = "JSR $1234",
+        .opcode = { 0x20, 0x34, 0x12 },
+        .post_cpu = { .pc = 0x1234, .sp = 0xFB },
+        .post_memory = {
+            { .addr = 0x01FD, .value = static_cast<uint8_t>((kProgramStart + 2) >> 8) },
+            { .addr = 0x01FC, .value = static_cast<uint8_t>((kProgramStart + 2) & 0x00FF) },
+        },
+    });
+}
+
+TEST_F(CpuTest, RtsRestoresReturnAddressFromStack)
+{
+    RunOpcodeTestCase({
+        .name = "RTS",
+        .opcode = { 0x60 },
+        .pre_cpu = { .sp = 0xFB },
+        .pre_memory = {
+            { .addr = 0x01FC, .value = static_cast<uint8_t>((kProgramStart + 2) & 0x00FF) },
+            { .addr = 0x01FD, .value = static_cast<uint8_t>((kProgramStart + 2) >> 8) },
+        },
+        .post_cpu = { .pc = kProgramStart + 3, .sp = 0xFD },
     });
 }
 

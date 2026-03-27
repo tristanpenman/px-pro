@@ -110,19 +110,19 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 enable_testing()
 
-add_executable(test_suite
+add_executable(test-suite
     ${PROJECT_SOURCE_DIR}/src/bus.cpp
     ${PROJECT_SOURCE_DIR}/src/cpu.cpp
     ${PROJECT_SOURCE_DIR}/src/ppu.cpp
     ${PROJECT_SOURCE_DIR}/test/cpu_test.cpp
 )
 
-target_include_directories(test_suite PRIVATE
+target_include_directories(test-suite PRIVATE
     ${PROJECT_SOURCE_DIR}/src
 )
 
-target_link_libraries(test_suite PRIVATE
+target_link_libraries(test-suite PRIVATE
     GTest::gtest_main
 )
 
-add_test(NAME cpu_test COMMAND test_suite)
+add_test(NAME cpu_test COMMAND test-suite)
