@@ -84,3 +84,33 @@ docker run \
   -it gstolarz/cc65:alpine \
   make -C hello
 ```
+
+## Hex tiles (draft)
+
+A draft test ROM that prototypes tile-based rendering using an embedded **8x8**
+hexadecimal charset (`0`..`F`).
+
+- Builds a 40x30 tile map in RAM with repeating tile IDs `0..15`.
+- Stores glyphs as 1bpp rows (`8 bytes` per glyph).
+- Renders into the existing 12bpp framebuffer using a black/white palette
+  (`0x000` and `0xFFF`) via a software tile renderer.
+
+Build with:
+
+```bash
+make -C samples/hextiles
+```
+
+### Additional instructions used by `hextiles.s`
+
+Compared with `bios.s` (BIOS M1), the hex-tile sample additionally uses:
+
+- `JSR` (subroutine calls)
+- `RTS` (return from subroutine)
+- `ASL` (left shifts for glyph offset / bitstream walking)
+- `TAX` (move computed glyph index into X)
+- `DEC` / `INC` (counter and pointer updates)
+- `AND` / `ORA` (masking and index composition)
+- `CMP` (pair decode and loop bound checks)
+- `BEQ` (pair decode branches)
+- `CLC` / `ADC` (16-bit pointer increment with carry)
