@@ -49,9 +49,55 @@ The MegaWing connects directly to the Papilio Pro via GPIO pins, and provides tw
 
 The MegaWing also supports 12-bit VGA (4096 colours), and the Spartan 6 LX is quite capable of generating a 640x480 video signal. In practice, the output of would be upscaled from 320x240.
 
+## Emulator
+
+The [cpp](cpp) directory contains source code for a PX Pro emulator.
+
+### Dependencies
+
+The emulator depends on [Dear ImGui](https://github.com/ocornut/imgui) and [GLFW](https://www.glfw.org/). These should be automatically fetched by CMake, when you follow the instructions below.
+
+### CMake
+
+This project uses an out-of-source CMake build.
+
+```
+mkdir build
+cd build
+cmake ..
+```
+
+This should automatically fetch Dear ImGui, GLFW, and any other dependencies.
+
+Now you can compile the project using `make`:
+
+```
+make -j 4
+```
+
+The resulting binary should be written to `build/px-pro`.
+
+## Test Suite
+
+The emulator includes a test suite, which you should find at `build/test-suite`.
+
+The test suite includes a range of unit tests designed to verify behaviour of the emulated CPU.
+
+## ROMs
+
+Both the emulator and FPGA need a ROM in order to do anything interesting. These can be found in the [roms](roms) directory.
+
+A path to a ROM file can be provided as an argument to the `px-pro` emulator:
+
+```bash
+px-pro <rom-path>
+```
+
+For the FPGA, ROMs must be currently be baked in via a .coe file.
+
 ## Planning
 
-I'm starting to write up my initial notes and research here:
+I have been writing up my initial notes and research in the [notes](notes) directory. This includes:
 
 * [CPU](notes/cpu.md)
 * [Emulation](notes/emulation.md)
@@ -66,10 +112,9 @@ The current project structure is:
 
 ```
 px-pro/
-├─ emulator/                      # Source code for an emulator
+├─ cpp/                           # Source code for an emulator
 │  ├─ src/
-│  ├─ test/                       # Test suite
-│  └─ CMakeLists.txt
+│  └─ test/                       # Test suite
 ├─ notes/                         # Initial ideas and research
 │  ├─ cpu.md
 │  ├─ emulation.md
@@ -120,6 +165,8 @@ px-pro/
 │     ├─ papilio_pro/
 │     │  └─ constraints.ucf       # Papilio Pro constraints
 │     └─ px_pro.vhd               # Top-level RTL
+│
+├─ CMakeLists.txt                 # Top-level CMake file for emulator
 ├─ PLAN.md
 └─ README.md
 ```

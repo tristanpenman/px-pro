@@ -86,15 +86,15 @@ target_include_directories(imgui PUBLIC
 # PX Pro
 # -----------------------------------------------------------------------------
 
-set(PROJECT_SOURCES
-    ${PROJECT_SOURCE_DIR}/src/bus.cpp
-    ${PROJECT_SOURCE_DIR}/src/cpu.cpp
-    ${PROJECT_SOURCE_DIR}/src/main.cpp
-    ${PROJECT_SOURCE_DIR}/src/ppu.cpp
-    ${PROJECT_SOURCE_DIR}/src/window.cpp
-)
+set(SRC_DIR ${PROJECT_SOURCE_DIR}/cpp/src)
 
-add_executable(${PROJECT_NAME} ${PROJECT_SOURCES})
+add_executable(${PROJECT_NAME}
+    ${SRC_DIR}/bus.cpp
+    ${SRC_DIR}/cpu.cpp
+    ${SRC_DIR}/main.cpp
+    ${SRC_DIR}/ppu.cpp
+    ${SRC_DIR}/window.cpp
+)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE "GL_SILENCE_DEPRECATION")
 
@@ -110,15 +110,17 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 
 enable_testing()
 
+set(TEST_DIR ${PROJECT_SOURCE_DIR}/cpp/test)
+
 add_executable(test-suite
-    ${PROJECT_SOURCE_DIR}/src/bus.cpp
-    ${PROJECT_SOURCE_DIR}/src/cpu.cpp
-    ${PROJECT_SOURCE_DIR}/src/ppu.cpp
-    ${PROJECT_SOURCE_DIR}/test/cpu_test.cpp
+    ${SRC_DIR}/bus.cpp
+    ${SRC_DIR}/cpu.cpp
+    ${SRC_DIR}/ppu.cpp
+    ${TEST_DIR}/cpu_test.cpp
 )
 
 target_include_directories(test-suite PRIVATE
-    ${PROJECT_SOURCE_DIR}/src
+    ${SRC_DIR}
 )
 
 target_link_libraries(test-suite PRIVATE
