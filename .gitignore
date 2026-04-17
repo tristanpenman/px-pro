@@ -60,7 +60,6 @@ xaw2verilog.log
 **/ipcore_dir/*.ncf
 **/ipcore_dir/*.sym
 **/ipcore_dir/*.vho
-**/ipcore_dir/*.tcl
 
 # project-wide generated files
 *.gise
@@ -84,7 +83,6 @@ _xmsgs/
 *.wdb
 *.vcd
 *.wcfg
-*.cmd_log
 *.log
 
 # simulation outputs (unsure)
@@ -105,3 +103,5 @@ a.out
 
 # CMake
 build
+build-*
+cmake-build-*
