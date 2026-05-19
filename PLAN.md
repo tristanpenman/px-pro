@@ -50,5 +50,11 @@
   - Basic window
   - Memory inspector
   - Step-by-step debugger
+- Input (NES-style MMIO)
+  - Add INPUT_STROBE + INPUT_PORT registers on bus
+  - Latch/shift button serialization compatible with NES polling flow
+  - Map SEGA/Atari physical inputs onto canonical 8-bit logical controller state
+  - Gate input processing on framebuffer focus
+  - Add emulator tests for strobe/latch/shift + focus gating
 - PPU (Custom)
   - TBD
