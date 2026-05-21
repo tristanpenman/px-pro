@@ -283,7 +283,7 @@ TEST_F(CpuTest, ClcClearsCarryFlag)
         .name = "CLC",
         .opcode = { 0x18 },
         .pre_cpu = { .status = static_cast<uint8_t>(CPU::kUnused | CPU::kCarry) },
-        .post_cpu = { .status = static_cast<uint8_t>(CPU::kUnused), .pc = kProgramStart + 1 },
+        .post_cpu = { .pc = kProgramStart + 1, .status = static_cast<uint8_t>(CPU::kUnused) },
     });
 }
 
@@ -293,7 +293,7 @@ TEST_F(CpuTest, CldClearsDecimalFlag)
         .name = "CLD",
         .opcode = { 0xD8 },
         .pre_cpu = { .status = static_cast<uint8_t>(CPU::kUnused | CPU::kDecimal) },
-        .post_cpu = { .status = static_cast<uint8_t>(CPU::kUnused), .pc = kProgramStart + 1 },
+        .post_cpu = { .pc = kProgramStart + 1, .status = static_cast<uint8_t>(CPU::kUnused) },
     });
 }
 
@@ -329,7 +329,7 @@ TEST_F(CpuTest, JsrPushesReturnAddressAndUpdatesProgramCounter)
     RunOpcodeTestCase({
         .name = "JSR $1234",
         .opcode = { 0x20, 0x34, 0x12 },
-        .post_cpu = { .pc = 0x1234, .sp = 0xFB },
+        .post_cpu = { .sp = 0xFB, .pc = 0x1234 },
         .post_memory = {
             { .addr = 0x01FD, .value = static_cast<uint8_t>((kProgramStart + 2) >> 8) },
             { .addr = 0x01FC, .value = static_cast<uint8_t>((kProgramStart + 2) & 0x00FF) },
@@ -347,7 +347,7 @@ TEST_F(CpuTest, RtsRestoresReturnAddressFromStack)
             { .addr = 0x01FC, .value = static_cast<uint8_t>((kProgramStart + 2) & 0x00FF) },
             { .addr = 0x01FD, .value = static_cast<uint8_t>((kProgramStart + 2) >> 8) },
         },
-        .post_cpu = { .pc = kProgramStart + 3, .sp = 0xFD },
+        .post_cpu = { .sp = 0xFD, .pc = kProgramStart + 3 },
     });
 }
 
@@ -426,7 +426,7 @@ TEST_F(CpuTest, BrkPushesStateAndJumpsToIrqVector)
     RunOpcodeTestCase({
         .name = "BRK",
         .opcode = { 0x00 },
-        .post_cpu = { .pc = 0x9000, .sp = 0xFA },
+        .post_cpu = { .sp = 0xFA, .pc = 0x9000 },
         .post_memory = {
             { .addr = 0x01FD, .value = static_cast<uint8_t>((kProgramStart + 2) >> 8) },
             { .addr = 0x01FC, .value = static_cast<uint8_t>((kProgramStart + 2) & 0x00FF) },
