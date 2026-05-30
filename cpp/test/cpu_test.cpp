@@ -194,6 +194,66 @@ TEST_F(CpuTest, LdyAbsoluteLoadsRegister)
     EXPECT_EQ(cpu_->getRegPC(), kProgramStart + 3);
 }
 
+TEST_F(CpuTest, AdcImmediateAddsAccumulatorAndCarry)
+{
+    runOpcodeTestCase({
+        .name = "ADC #$10",
+        .opcode = { 0x69, 0x10 },
+        .preCpu = {
+            .a = 0x20,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kCarry),
+        },
+        .postCpu = {
+            .a = 0x31,
+            .pc = kProgramStart + 2,
+            .status = static_cast<uint8_t>(CPU::kUnused),
+        },
+    });
+}
+
+TEST_F(CpuTest, AdcImmediateSetsCarryAndZeroOnUnsignedOverflow)
+{
+    runOpcodeTestCase({
+        .name = "ADC #$01",
+        .opcode = { 0x69, 0x01 },
+        .preCpu = { .a = 0xFF },
+        .postCpu = {
+            .a = 0x00,
+            .pc = kProgramStart + 2,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kCarry | CPU::kZero),
+        },
+    });
+}
+
+TEST_F(CpuTest, AdcImmediateSetsOverflowAndNegativeOnSignedOverflow)
+{
+    runOpcodeTestCase({
+        .name = "ADC #$01",
+        .opcode = { 0x69, 0x01 },
+        .preCpu = { .a = 0x7F },
+        .postCpu = {
+            .a = 0x80,
+            .pc = kProgramStart + 2,
+            .status = static_cast<uint8_t>(CPU::kUnused | CPU::kOverflow | CPU::kNegative),
+        },
+    });
+}
+
+TEST_F(CpuTest, AdcZeroPageXAddsMemoryOperand)
+{
+    runOpcodeTestCase({
+        .name = "ADC $20,X",
+        .opcode = { 0x75, 0x20 },
+        .preCpu = { .a = 0x05, .x = 0x04 },
+        .preMemory = { { .addr = 0x0024, .value = 0x0B } },
+        .postCpu = {
+            .a = 0x10,
+            .pc = kProgramStart + 2,
+            .status = static_cast<uint8_t>(CPU::kUnused),
+        },
+    });
+}
+
 TEST_F(CpuTest, OraZeroPageCombinesWithAccumulator)
 {
     runOpcodeTestCase({

@@ -87,37 +87,37 @@ std::vector<CPU::Instruction> CPU::s_lookup{
 
     // row 0x6
     { "RTS", op<&CPU::RTS>(), addrMode<&CPU::IMP>(), 6 }, // 0x60
+    { "ADC", op<&CPU::ADC>(), addrMode<&CPU::IZX>(), 6 }, // 0x61
     {},
     {},
     {},
+    { "ADC", op<&CPU::ADC>(), addrMode<&CPU::ZP0>(), 3 }, // 0x65
     {},
     {},
     {},
-    {},
-    {},
-    {},
+    { "ADC", op<&CPU::ADC>(), addrMode<&CPU::IMM>(), 2 }, // 0x69
     {},
     {},
     { "JMP", op<&CPU::JMP>(), addrMode<&CPU::IND>(), 5 }, // 0x6C
-    {},
+    { "ADC", op<&CPU::ADC>(), addrMode<&CPU::ABS>(), 4 }, // 0x6D
     {},
     {},
 
     // row 0x7
     { "BVS", op<&CPU::BVS>(), addrMode<&CPU::REL>(), 2 /**/ }, // 0x70
+    { "ADC", op<&CPU::ADC>(), addrMode<&CPU::IZY>(), 5 }, // 0x71
     {},
     {},
     {},
-    {},
-    {},
+    { "ADC", op<&CPU::ADC>(), addrMode<&CPU::ZPX>(), 4 }, // 0x75
     {},
     {},
     { "SEI", op<&CPU::SEI>(), addrMode<&CPU::IMP>(), 2 }, // 0x78
+    { "ADC", op<&CPU::ADC>(), addrMode<&CPU::ABY>(), 4 }, // 0x79
     {},
     {},
     {},
-    {},
-    {},
+    { "ADC", op<&CPU::ADC>(), addrMode<&CPU::ABX>(), 4 }, // 0x7D
     {},
     {},
 
@@ -507,6 +507,22 @@ uint8_t CPU::IZY()
 // Instructions
 //
 // See https://www.masswerk.at/6502/6502_instruction_set.html for details
+
+uint8_t CPU::ADC()
+{
+    const uint8_t fetched = fetch();
+    const uint16_t temp = static_cast<uint16_t>(m_a) + fetched + (m_status & kCarry ? 1 : 0);
+    const uint8_t result = temp & 0x00FF;
+
+    setStatusFlag(kCarry, temp > 0x00FF);
+    setStatusFlag(kZero, result == 0x00);
+    setStatusFlag(kOverflow, (~(m_a ^ fetched) & (m_a ^ result) & 0x80) != 0);
+    setStatusFlag(kNegative, result & 0x80);
+
+    m_a = result;
+
+    return 1;
+}
 
 uint8_t CPU::AND()
 {

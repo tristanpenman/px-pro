@@ -4,7 +4,6 @@ This is the list of currently unsupported 6502 instructions in the PX Pro emulat
 
 This list reflects instructions declared in `cpp/src/cpu.h` but not implemented in `cpp/src/cpu.cpp`.
 
-- ADC - Add with Carry
 - BCC - Branch if Carry Clear
 - BCS - Branch if Carry Set
 - BIT - Bit Test
