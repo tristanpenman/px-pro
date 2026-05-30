@@ -42,6 +42,13 @@ architecture rtl of px_pro is
   signal cpu_rw_n    : std_logic;
   signal cpu_ready_s : std_logic;
 
+  -- ppu bus
+  signal ppu_addr     : std_logic_vector(15 downto 0);
+  signal ppu_data_in  : std_logic_vector(7 downto 0);
+  signal ppu_data_out : std_logic_vector(7 downto 0);
+  signal ppu_rw_n     : std_logic;
+  signal ppu_sel      : std_logic;
+
   -- cpu debug
   signal dbg_cpu_run        : std_logic;
   signal dbg_cpu_run_eff    : std_logic;
@@ -127,7 +134,12 @@ begin
       dbg_mem_rd     => dbg_mem_rd,
       dbg_mem_rdata  => dbg_mem_rdata,
       dbg_mem_ready  => dbg_mem_ready,
-      cpu_ready      => cpu_ready_s
+      cpu_ready      => cpu_ready_s,
+      ppu_addr       => ppu_addr,
+      ppu_data_in    => ppu_data_in,
+      ppu_data_out   => ppu_data_out,
+      ppu_rw_n       => ppu_rw_n,
+      ppu_sel        => ppu_sel
     );
 
   u_cpu: entity work.cpu_core
@@ -147,12 +159,17 @@ begin
 
   u_ppu: entity work.ppu_core
     port map(
-      clk   => clk_main,
-      Red   => red,
-      Green => green,
-      Blue  => blue,
-      HSYNC => hsync,
-      VSYNC => vsync
+      clk          => clk_main,
+      bus_addr     => ppu_addr,
+      bus_data_in  => ppu_data_in,
+      bus_data_out => ppu_data_out,
+      bus_rw_n     => ppu_rw_n,
+      bus_sel      => ppu_sel,
+      Red          => red,
+      Green        => green,
+      Blue         => blue,
+      HSYNC        => hsync,
+      VSYNC        => vsync
     );
 
   u_rs232_rx: entity work.rs232_rx

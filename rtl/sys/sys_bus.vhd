@@ -13,19 +13,20 @@ entity sys_bus is
     dbg_mem_rdata  : out std_logic_vector(7 downto 0);
     dbg_mem_ready  : out std_logic;
     rw_n           : in std_logic;
-    cpu_ready      : out std_logic
+    cpu_ready      : out std_logic;
+    ppu_addr       : out std_logic_vector(15 downto 0);
+    ppu_data_in    : out std_logic_vector(7 downto 0);
+    ppu_data_out   : in std_logic_vector(7 downto 0);
+    ppu_rw_n       : out std_logic;
+    ppu_sel        : out std_logic
   );
 end sys_bus;
 
 architecture rtl of sys_bus is
   -- Memory map
   -- 0x0000 - 0x07FF : 2KB RAM
+  -- 0x4000 - 0x5FFF : PPU aperture / partial framebuffer (8KB)
   -- 0x8000 - 0xFFFF : ROM (BIOS, COE-initialized)
-  --
-  -- NOTE: Create these blocks using Xilinx ISE "Block Memory Generator" IP.
-  -- - RAM: 2KB (11-bit address), 8-bit data, single-port, read/write.
-  -- - ROM: 32KB (15-bit address), 8-bit data, single-port, read-only,
-  --        initialized from a .coe file.
   component ram_2k
     port (
       clka  : in std_logic;
@@ -45,6 +46,7 @@ architecture rtl of sys_bus is
   end component;
 
   signal ram_sel  : std_logic;
+  signal ppu_sel_s : std_logic;
   signal rom_sel  : std_logic;
   signal ram_we   : std_logic_vector(0 downto 0);
   signal ram_data : std_logic_vector(7 downto 0);
@@ -54,7 +56,7 @@ architecture rtl of sys_bus is
   signal mux_data : std_logic_vector(7 downto 0);
 
   -- debug
-  signal dbg_req_d        : std_logic := '0';
+  signal dbg_req_d       : std_logic := '0';
   signal cpu_read_phase  : std_logic := '0';
   signal cpu_ready_s     : std_logic := '0';
 begin
@@ -63,7 +65,13 @@ begin
   mux_rw_n <= '1' when (dbg_cpu_halted = '1') else rw_n;
 
   ram_sel <= '1' when mux_addr(15 downto 11) = "00000" else '0'; -- 0x0000-0x07FF
-  rom_sel <= '1' when mux_addr(15) = '1' else '0';                 -- 0x8000-0xFFFF
+  ppu_sel_s <= '1' when mux_addr(15 downto 13) = "010" else '0'; -- 0x4000-0x5FFF
+  rom_sel <= '1' when mux_addr(15) = '1' else '0';                -- 0x8000-0xFFFF
+
+  ppu_addr <= mux_addr;
+  ppu_data_in <= data_in;
+  ppu_rw_n <= mux_rw_n;
+  ppu_sel <= ppu_sel_s;
 
   ram_we(0) <= '1' when (ram_sel = '1' and mux_rw_n = '0') else '0';
 
@@ -84,6 +92,7 @@ begin
     );
 
   mux_data <= rom_data when rom_sel = '1' else
+              ppu_data_out when ppu_sel_s = '1' else
               ram_data when ram_sel = '1' else
               (others => '0');
 
