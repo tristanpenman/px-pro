@@ -1,55 +1,73 @@
         .setcpu "6502"
 
 ; ---------------------------------------------------------------------------
-; Checkerboard ROM - Milestone 1 (annotated)
+; Checkerboard ROM - Milestone 2 (tile based)
 ;
-; A simple ROM that fills the framebuffer with an 8x8 black/white
-; checkerboard pattern on boot.
+; A simple ROM that draws an 8x8-tile checkerboard using the PPU's tile
+; pipeline instead of writing pixels straight into a framebuffer.
 ;
-; Extends the BIOS ROM with additional functionality, so it can be used as a
-; drop-in replacement for testing.
+; Two 8x8 tiles are defined - one solid blue, one solid yellow - and the
+; tilemap alternates between them so the screen shows a blue/yellow
+; checkerboard.
+;
+; This ROM avoids every instruction listed in notes/instructions.md, since
+; those opcodes are not yet implemented in the emulator. In particular:
+;   - no ADC/SBC/SEC: 16-bit pointers advance with INC + carry-to-high-byte
+;   - no STX/STY/TAY/TYA: only STA / TAX are used for stores and transfers
+;   - no DEY/CPY: column/row counts use X (DEX) or memory (DEC)
+;   - no RTI: the NMI/IRQ handlers simply spin
 ; ---------------------------------------------------------------------------
 
 ; ---------------------------------------------------------------------------
-; Memory locations used by this ROM
+; PPU memory layout (see cpp/src/ppu.h)
 ; ---------------------------------------------------------------------------
 ;
-; $0300..$031F : 32-byte banner buffer in RAM
-;                 We clear the whole range first so memory contents are stable.
-;                 Then we copy a short null-terminated string into it.
+; The PPU renders each 320x224 screen pixel by:
+;   1. looking up a tile id in the tilemap (64-wide stride),
+;   2. reading a palette index from that tile's 8x8 = 64-byte block,
+;   3. unpacking a 12-bit RGB colour from the packed 16-colour palette.
 ;
-; $02FF        : 1-byte boot-state flag
-;                 00 = reset started / init not complete
-;                 01 = init complete (success)
+; $4000..$400F : palette - 16 colours packed at 12 bits each
+; $4010..$480F : tilemap - 64 x 32 tile ids (visible area is 40 x 28)
+; $4810..      : tile data - 256 tiles of 8x8 palette indices (64 bytes each)
 ;
-; $4000..      : 320x240 12bpp framebuffer (PPU)
-;                 Filled with an 8x8 black/white checkerboard on boot.
+; Packed palette notes (matching the PPU unpack maths):
+;   colour 1 (blue)   -> reads palette bytes $4001/$4002
+;   colour 2 (yellow) -> reads palette bytes $4003/$4004
+; The PPU zero-initialises graphics memory, so we only need to write the
+; non-zero palette bytes, but we set the full blue/yellow window explicitly
+; for clarity.
 ;
-; Zero-page scratch used during framebuffer initialization:
-; $00/$01      : framebuffer write pointer (lo/hi)
-; $02          : starting color for current 8-row tile band
-; $03          : current tile color while writing a scanline
-; $04          : remaining 8-pixel tiles in current scanline
-; $05          : remaining scanlines in current tile band
-; $06          : remaining 8-row tile bands
+PAL_BASE      = $4000
+TILEMAP_BASE  = $4010
+TILEDATA_BASE = $4810           ; tile id 0 lives here; tile id 1 at +$40
+
+TILEMAP_COLS  = 64              ; full tilemap stride
+TILEMAP_ROWS  = 32
+TILE_BYTES    = 64              ; 8x8 palette indices per tile
+
+PAL_BLUE      = $01             ; palette index drawn by the blue tile
+PAL_YELLOW    = $02             ; palette index drawn by the yellow tile
+
+TILE_BLUE     = $00             ; tile id 0
+TILE_YELLOW   = $01             ; tile id 1
+
+; ---------------------------------------------------------------------------
+; RAM / zero-page usage
+; ---------------------------------------------------------------------------
+;
+; $0300..$031F : 32-byte banner buffer in RAM (cleared then filled)
+; $02FF        : boot-state flag (00 = booting, 01 = init complete)
 ;
 BANNER_DEST = $0300
 BANNER_LEN  = 32
 BOOT_STATE  = $02FF
 
-FB_BASE            = $4000
-FB_TILE_ROWS       = 30
-FB_SUBROWS_PER_TILE = 8
-FB_TILES_PER_ROW   = 40
-FB_BYTES_PER_TILE  = 12
-
-FB_PTR_LO        = $00
-FB_PTR_HI        = $01
-FB_ROW_COLOR     = $02
-FB_CURRENT_COLOR = $03
-FB_TILE_COUNT    = $04
-FB_SUBROW_COUNT  = $05
-FB_TILE_ROW_COUNT = $06
+PTR_LO   = $00                  ; 16-bit write pointer (lo/hi)
+PTR_HI   = $01
+ROW_VAL  = $02                  ; tile id at the start of the current row
+CUR_VAL  = $03                  ; tile id being written this column
+ROW_CNT  = $04                  ; remaining tilemap rows
 
 STATE_BOOTING = $00
 STATE_OK      = $01
@@ -60,17 +78,16 @@ STATE_OK      = $01
 ; reset: CPU starts here after reading vector at $FFFC/$FFFD
 ; ---------------------------------------------------------------------------
 reset:
-        sei                  ; Set Interrupt Disable flag: mask IRQ while init runs.
-        cld                  ; Clear Decimal mode for deterministic arithmetic behavior.
+        sei                  ; Mask IRQ while init runs.
+        cld                  ; Clear Decimal mode for deterministic arithmetic.
 
         ldx #$FF             ; X <- $FF
-        txs                  ; SP <- X, so stack starts at top of page $01 (6502 convention).
+        txs                  ; SP <- X, stack starts at top of page $01.
 
-        lda #STATE_BOOTING   ; A <- 0
-        sta BOOT_STATE       ; Mark "boot in progress" for external inspection.
+        lda #STATE_BOOTING
+        sta BOOT_STATE       ; Mark "boot in progress".
 
-        ; Clear the full banner buffer at $0300..$031F.
-        ; X is used as an index: address = BANNER_DEST + X.
+        ; Clear the 32-byte banner buffer at $0300..$031F.
         ldx #$00
 clear_banner:
         lda #$00
@@ -79,98 +96,148 @@ clear_banner:
         cpx #BANNER_LEN
         bne clear_banner
 
-        ; Copy null-terminated text from ROM label `banner` into RAM at BANNER_DEST.
-        ; Y indexes source and destination in lock-step.
+        ; Copy a null-terminated string from ROM into RAM.
         ldy #$00
 copy_banner:
-        lda banner, y        ; Read byte banner[Y].
-        beq init_framebuffer ; If byte == 0, end of C-style string.
-        sta BANNER_DEST, y   ; Store byte into RAM output buffer.
-        iny                  ; Y++
-        bne copy_banner      ; Continue until terminator is hit.
+        lda banner, y
+        beq graphics_init    ; 0 terminator -> done copying.
+        sta BANNER_DEST, y
+        iny
+        bne copy_banner
 
-; Fill the 12bpp framebuffer with an 8x8 black/white checkerboard.
-; Each 8-pixel tile is 12 bytes (4 packed 12bpp pixel pairs).
-init_framebuffer:
-        lda #<FB_BASE
-        sta FB_PTR_LO
-        lda #>FB_BASE
-        sta FB_PTR_HI
+; Build the palette, the two tiles, then the alternating tilemap.
+graphics_init:
+        jsr init_palette
+        jsr init_tiles
+        jsr init_tilemap
 
-        lda #$FF             ; Start with a white tile in top-left corner.
-        sta FB_ROW_COLOR
+        lda #STATE_OK
+        sta BOOT_STATE       ; Signal successful completion of init.
 
-        lda #FB_TILE_ROWS
-        sta FB_TILE_ROW_COUNT
+idle:
+        jmp idle             ; Spin so the screen can be inspected.
 
-tile_row_loop:
-        lda #FB_SUBROWS_PER_TILE
-        sta FB_SUBROW_COUNT
+; ---------------------------------------------------------------------------
+; init_palette: write the two colours we use.
+;   colour 1 = blue   (R=0 G=0 B=F)
+;   colour 2 = yellow (R=F G=F B=0)
+; The surrounding bytes must be zero for the unpack to produce clean colours;
+; graphics memory boots zeroed, but we write them anyway to be explicit.
+; ---------------------------------------------------------------------------
+init_palette:
+        lda #$00
+        sta PAL_BASE + 0
+        lda #$F0             ; blue: low colour nibble pair
+        sta PAL_BASE + 1
+        lda #$00
+        sta PAL_BASE + 2
+        lda #$00
+        sta PAL_BASE + 3
+        lda #$FF             ; yellow: red+green nibbles
+        sta PAL_BASE + 4
+        rts
 
-subrow_loop:
-        lda FB_ROW_COLOR
-        sta FB_CURRENT_COLOR
+; ---------------------------------------------------------------------------
+; init_tiles: fill tile id 0 with the blue palette index and tile id 1 with
+; the yellow palette index. The two 64-byte blocks are contiguous, so a
+; single advancing pointer covers both.
+; ---------------------------------------------------------------------------
+init_tiles:
+        lda #<TILEDATA_BASE
+        sta PTR_LO
+        lda #>TILEDATA_BASE
+        sta PTR_HI
 
-        lda #FB_TILES_PER_ROW
-        sta FB_TILE_COUNT
-
-tile_loop:
-        ldx #FB_BYTES_PER_TILE
-
-tile_byte_loop:
-        lda FB_CURRENT_COLOR
+        ; Tile id 0: 64 bytes of the blue palette index.
+        ldx #TILE_BYTES
+        lda #PAL_BLUE
+fill_blue:
         ldy #$00
-        sta (FB_PTR_LO), y
-
-        inc FB_PTR_LO
+        sta (PTR_LO), y
+        inc PTR_LO
         bne :+
-        inc FB_PTR_HI
+        inc PTR_HI
 :
         dex
-        bne tile_byte_loop
+        bne fill_blue
 
-        lda FB_CURRENT_COLOR
-        eor #$FF
-        sta FB_CURRENT_COLOR
+        ; Tile id 1: 64 bytes of the yellow palette index (pointer continues).
+        ldx #TILE_BYTES
+        lda #PAL_YELLOW
+fill_yellow:
+        ldy #$00
+        sta (PTR_LO), y
+        inc PTR_LO
+        bne :+
+        inc PTR_HI
+:
+        dex
+        bne fill_yellow
+        rts
 
-        dec FB_TILE_COUNT
-        bne tile_loop
+; ---------------------------------------------------------------------------
+; init_tilemap: fill the whole 64x32 tilemap with an alternating pattern of
+; tile id 0 / tile id 1. Each row starts on the opposite tile to the row
+; above, giving a checkerboard of 8x8 tiles across the visible 40x28 area.
+; ---------------------------------------------------------------------------
+init_tilemap:
+        lda #<TILEMAP_BASE
+        sta PTR_LO
+        lda #>TILEMAP_BASE
+        sta PTR_HI
 
-        dec FB_SUBROW_COUNT
-        bne subrow_loop
+        lda #TILE_BLUE       ; top-left tile.
+        sta ROW_VAL
 
-        lda FB_ROW_COLOR
-        eor #$FF
-        sta FB_ROW_COLOR
+        lda #TILEMAP_ROWS
+        sta ROW_CNT
 
-        dec FB_TILE_ROW_COUNT
-        bne tile_row_loop
+tm_row_loop:
+        lda ROW_VAL
+        sta CUR_VAL          ; reset column tile to this row's start tile.
 
-init_done:
-        lda #STATE_OK
-        sta BOOT_STATE       ; Signal successful completion of milestone-1 init.
+        ldx #TILEMAP_COLS
+tm_col_loop:
+        lda CUR_VAL
+        ldy #$00
+        sta (PTR_LO), y
 
-; Idle forever so emulator/hardware can inspect RAM state after reset.
-idle:
-        jmp idle
+        inc PTR_LO
+        bne :+
+        inc PTR_HI
+:
+        lda CUR_VAL          ; toggle 0<->1 for the next column.
+        eor #$01
+        sta CUR_VAL
 
-; Minimal interrupt handlers for now.
-; RTI restores state and returns; this keeps behavior predictable in milestone 1.
+        dex
+        bne tm_col_loop
+
+        lda ROW_VAL          ; toggle the row's starting tile.
+        eor #$01
+        sta ROW_VAL
+
+        dec ROW_CNT
+        bne tm_row_loop
+        rts
+
+; ---------------------------------------------------------------------------
+; Interrupt handlers. RTI is not implemented yet, so these just spin; IRQ is
+; masked and no NMI is expected during this test ROM.
+; ---------------------------------------------------------------------------
 nmi:
-        rti
-
 irq:
-        rti
+        jmp idle
 
         .segment "RODATA"
 
 ; Null-terminated ASCII banner copied to RAM during reset.
 banner:
-        .byte "PX PRO BIOS M1", 0
+        .byte "PX PRO BIOS M2", 0
 
         .segment "VECTORS"
 
-; 6502 vector table (fixed addresses at end of 64KB address space):
+; 6502 vector table:
 ; $FFFA/$FFFB -> NMI
 ; $FFFC/$FFFD -> RESET
 ; $FFFE/$FFFF -> IRQ/BRK
