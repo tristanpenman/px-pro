@@ -19,7 +19,11 @@ jobs:
           sudo apt-get install -y build-essential cmake ninja-build libgl1-mesa-dev xorg-dev
 
       - name: Configure CMake
-        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+        run: >
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DGLFW_BUILD_WAYLAND=OFF
+          -DGLFW_BUILD_X11=ON
 
       - name: Build application and tests
         run: cmake --build build --parallel --target px-pro test-suite
