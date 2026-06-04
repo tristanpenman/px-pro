@@ -8,7 +8,7 @@
 #include "ppu.h"
 
 Bus::Bus()
-  : m_ppu(std::make_unique<PPU>())
+  : ppu_(std::make_unique<PPU>())
 {
     // nothing here
 }
@@ -16,27 +16,27 @@ Bus::Bus()
 uint8_t Bus::read(const uint16_t addr) const
 {
     if (addr <= 0x07FF) {
-        return m_ram[addr];
+        return ram_[addr];
     }
 
     if (addr >= 0x2000 && addr <= 0x2FFF) {
-        return m_ppu->read(addr);
+        return ppu_->read(addr);
     }
 
     if (addr >= 0x4000 && addr <= 0x7FFF) {
-        return m_ppu->read(addr);
+        return ppu_->read(addr);
     }
 
     if (addr >= 0x8000 && addr <= 0x87FF) {
-        return m_rom[addr - 0x8000];
+        return rom_[addr - 0x8000];
     }
 
     if (addr >= 0xFFFC && addr <= 0xFFFD) {
-        return m_res[addr - 0xFFFC];
+        return res_[addr - 0xFFFC];
     }
 
     if (addr >= 0xFFFE && addr <= 0xFFFF) {
-        return m_irq[addr - 0xFFFE];
+        return irq_[addr - 0xFFFE];
     }
 
     return 0;
@@ -46,30 +46,30 @@ void Bus::write(const uint16_t addr, const uint8_t value)
 {
     // system memory
     if (addr <= 0x07FF) {
-        m_ram[addr] = value;
+        ram_[addr] = value;
         return;
     }
 
-    // ppu memory
+    // Ppu memory
     if (addr >= 0x2000 && addr <= 0x2FFF) {
-        m_ppu->write(addr, value);
+        ppu_->write(addr, value);
         return;
     }
 
     if (addr >= 0x4000 && addr <= 0x7FFF) {
-        m_ppu->write(addr, value);
+        ppu_->write(addr, value);
         return;
     }
 
-    // reset vector
+    // Reset vector
     if (addr >= 0xFFFC && addr <= 0xFFFD) {
-        m_res[addr - 0xFFFC] = value;
+        res_[addr - 0xFFFC] = value;
         return;
     }
 
     // irq vector
     if (addr >= 0xFFFE && addr <= 0xFFFF) {
-        m_irq[addr - 0xFFFE] = value;
+        irq_[addr - 0xFFFE] = value;
         return;
     }
 
@@ -84,13 +84,13 @@ bool Bus::load(const std::string &path)
         return false;
     }
 
-    std::ranges::fill(m_rom, 0);
-    fs.read(reinterpret_cast<char*>(m_rom), sizeof(m_rom));
+    std::ranges::fill(rom_, 0);
+    fs.read(reinterpret_cast<char*>(rom_), sizeof(rom_));
 
     return fs.good() || fs.gcount() > 0;
 }
 
 const PPU& Bus::ppu() const
 {
-    return *m_ppu;
+    return *ppu_;
 }

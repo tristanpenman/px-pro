@@ -20,14 +20,14 @@ public:
     [[nodiscard]] const PPU& ppu() const;
 
 private:
-    std::shared_ptr<PPU> m_ppu;
+    std::shared_ptr<PPU> ppu_;
 
-    uint8_t m_ram[0x0800] = {}; // 2KB
-    uint8_t m_rom[0x8000] = {}; // 32KB
+    uint8_t ram_[0x0800] = {}; // 2KB
+    uint8_t rom_[0x8000] = {}; // 32KB
 
-    // reset vector
-    uint8_t m_res[0x02] = { 0x00, 0x80 };
+    // Reset vector
+    uint8_t res_[0x02] = { 0x00, 0x80 };
 
     // irq vector
-    uint8_t m_irq[0x02] = { 0x00, 0x00 };
+    uint8_t irq_[0x02] = { 0x00, 0x00 };
 };

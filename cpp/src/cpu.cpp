@@ -8,17 +8,17 @@
 
 std::vector<CPU::Instruction> CPU::s_lookup{
     // row 0x0
-    { "BRK", Op<&CPU::BRK>(), AddrMode<&CPU::IMM>(), 7 }, // 0x00
-    { "ORA", Op<&CPU::ORA>(), AddrMode<&CPU::IZX>(), 6 }, // 0x01
-    { "???", Op<&CPU::XXX>(), AddrMode<&CPU::IMP>(), 2 }, // 0x02
-    { "???", Op<&CPU::XXX>(), AddrMode<&CPU::IMP>(), 2 }, // 0x03
-    { "???", Op<&CPU::XXX>(), AddrMode<&CPU::IMP>(), 2 }, // 0x04
-    { "ORA", Op<&CPU::ORA>(), AddrMode<&CPU::ZP0>(), 3 }, // 0x05
-    { "ASL", Op<&CPU::ASL>(), AddrMode<&CPU::ZP0>(), 5 }, // 0x06
-    { "???", Op<&CPU::XXX>(), AddrMode<&CPU::IMP>(), 5 }, // 0x07
+    { "BRK", op<&CPU::BRK>(), addrMode<&CPU::IMM>(), 7 }, // 0x00
+    { "ORA", op<&CPU::ORA>(), addrMode<&CPU::IZX>(), 6 }, // 0x01
+    { "???", op<&CPU::XXX>(), addrMode<&CPU::IMP>(), 2 }, // 0x02
+    { "???", op<&CPU::XXX>(), addrMode<&CPU::IMP>(), 2 }, // 0x03
+    { "???", op<&CPU::XXX>(), addrMode<&CPU::IMP>(), 2 }, // 0x04
+    { "ORA", op<&CPU::ORA>(), addrMode<&CPU::ZP0>(), 3 }, // 0x05
+    { "ASL", op<&CPU::ASL>(), addrMode<&CPU::ZP0>(), 5 }, // 0x06
+    { "???", op<&CPU::XXX>(), addrMode<&CPU::IMP>(), 5 }, // 0x07
     {},
     {},
-    { "ASL", Op<&CPU::ASL>(), AddrMode<&CPU::IMP>(), 2 }, // 0x0A
+    { "ASL", op<&CPU::ASL>(), addrMode<&CPU::IMP>(), 2 }, // 0x0A
     {},
     {},
     {},
@@ -34,7 +34,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "CLC", Op<&CPU::CLC>(), AddrMode<&CPU::IMP>(), 2 }, // 0x18
+    { "CLC", op<&CPU::CLC>(), addrMode<&CPU::IMP>(), 2 }, // 0x18
     {},
     {},
     {},
@@ -44,7 +44,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0x2
-    { "JSR", Op<&CPU::JSR>(), AddrMode<&CPU::ABS>(), 6 }, // 0x20
+    { "JSR", op<&CPU::JSR>(), addrMode<&CPU::ABS>(), 6 }, // 0x20
     {},
     {},
     {},
@@ -53,7 +53,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "AND", Op<&CPU::AND>(), AddrMode<&CPU::IMM>(), 2 }, // 0x29
+    { "AND", op<&CPU::AND>(), addrMode<&CPU::IMM>(), 2 }, // 0x29
     {},
     {},
     {},
@@ -74,10 +74,10 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "EOR", Op<&CPU::EOR>(), AddrMode<&CPU::IMM>(), 2 }, // 0x49
+    { "EOR", op<&CPU::EOR>(), addrMode<&CPU::IMM>(), 2 }, // 0x49
     {},
     {},
-    { "JMP", Op<&CPU::JMP>(), AddrMode<&CPU::ABS>(), 3 }, // 0x4C
+    { "JMP", op<&CPU::JMP>(), addrMode<&CPU::ABS>(), 3 }, // 0x4C
     {},
     {},
     {},
@@ -86,7 +86,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
 
     // row 0x6
-    { "RTS", Op<&CPU::RTS>(), AddrMode<&CPU::IMP>(), 6 }, // 0x60
+    { "RTS", op<&CPU::RTS>(), addrMode<&CPU::IMP>(), 6 }, // 0x60
     {},
     {},
     {},
@@ -98,13 +98,13 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "JMP", Op<&CPU::JMP>(), AddrMode<&CPU::IND>(), 5 }, // 0x6C
+    { "JMP", op<&CPU::JMP>(), addrMode<&CPU::IND>(), 5 }, // 0x6C
     {},
     {},
     {},
 
     // row 0x7
-    { "BVS", Op<&CPU::BVS>(), AddrMode<&CPU::REL>(), 2 /**/ }, // 0x70
+    { "BVS", op<&CPU::BVS>(), addrMode<&CPU::REL>(), 2 /**/ }, // 0x70
     {},
     {},
     {},
@@ -112,7 +112,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "SEI", Op<&CPU::SEI>(), AddrMode<&CPU::IMP>(), 2 }, // 0x78
+    { "SEI", op<&CPU::SEI>(), addrMode<&CPU::IMP>(), 2 }, // 0x78
     {},
     {},
     {},
@@ -127,7 +127,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::ZP0>(), 3 }, // 0x85
+    { "STA", op<&CPU::STA>(), addrMode<&CPU::ZP0>(), 3 }, // 0x85
     {},
     {},
     {},
@@ -135,13 +135,13 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::ABS>(), 4 }, // 0x8D
+    { "STA", op<&CPU::STA>(), addrMode<&CPU::ABS>(), 4 }, // 0x8D
     {},
     {},
 
     // row 0x9
     {},
-    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::IZY>(), 6 }, // 0x91
+    { "STA", op<&CPU::STA>(), addrMode<&CPU::IZY>(), 6 }, // 0x91
     {},
     {},
     {},
@@ -149,48 +149,48 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::ABY>(), 5 }, // 0x99
-    { "TXS", Op<&CPU::TXS>(), AddrMode<&CPU::IMP>(), 2 }, // 0x9A
+    { "STA", op<&CPU::STA>(), addrMode<&CPU::ABY>(), 5 }, // 0x99
+    { "TXS", op<&CPU::TXS>(), addrMode<&CPU::IMP>(), 2 }, // 0x9A
     {},
     {},
-    { "STA", Op<&CPU::STA>(), AddrMode<&CPU::ABX>(), 5 }, // 0x9D
+    { "STA", op<&CPU::STA>(), addrMode<&CPU::ABX>(), 5 }, // 0x9D
     {},
     {},
 
     // row 0xA
-    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::IMM>(), 2 }, // 0xA0
-    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::IZX>(), 6 }, // 0xA1
-    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::IMM>(), 2 }, // 0xA2
+    { "LDY", op<&CPU::LDY>(), addrMode<&CPU::IMM>(), 2 }, // 0xA0
+    { "LDA", op<&CPU::LDA>(), addrMode<&CPU::IZX>(), 6 }, // 0xA1
+    { "LDX", op<&CPU::LDX>(), addrMode<&CPU::IMM>(), 2 }, // 0xA2
     {}, // 0xA3
-    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::ZP0>(), 3 }, // 0xA4
-    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ZP0>(), 3 }, // 0xA5
-    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::ZP0>(), 3 }, // 0xA6
+    { "LDY", op<&CPU::LDY>(), addrMode<&CPU::ZP0>(), 3 }, // 0xA4
+    { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ZP0>(), 3 }, // 0xA5
+    { "LDX", op<&CPU::LDX>(), addrMode<&CPU::ZP0>(), 3 }, // 0xA6
     {}, // 0xA7
     {}, // 0xA8
-    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::IMM>(), 2 }, // 0xA9
-    { "TAX", Op<&CPU::TAX>(), AddrMode<&CPU::IMP>(), 2 }, // 0xAA
+    { "LDA", op<&CPU::LDA>(), addrMode<&CPU::IMM>(), 2 }, // 0xA9
+    { "TAX", op<&CPU::TAX>(), addrMode<&CPU::IMP>(), 2 }, // 0xAA
     {}, // 0xAB
-    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::ABS>(), 4 }, // 0xAC
-    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ABS>(), 4 }, // 0xAD
-    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::ABS>(), 4 }, // 0xAE
+    { "LDY", op<&CPU::LDY>(), addrMode<&CPU::ABS>(), 4 }, // 0xAC
+    { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ABS>(), 4 }, // 0xAD
+    { "LDX", op<&CPU::LDX>(), addrMode<&CPU::ABS>(), 4 }, // 0xAE
     {}, // 0xAF
 
     // row 0xB
     {}, // 0xB0
-    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::IZY>(), 6 }, // 0xB1
+    { "LDA", op<&CPU::LDA>(), addrMode<&CPU::IZY>(), 6 }, // 0xB1
     {}, // 0xB2
     {}, // 0xB3
-    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::ZPX>(), 4 }, // 0xB4
-    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ZPX>(), 4 }, // 0xB5
-    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::ZPY>(), 4 }, // 0xB6
+    { "LDY", op<&CPU::LDY>(), addrMode<&CPU::ZPX>(), 4 }, // 0xB4
+    { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ZPX>(), 4 }, // 0xB5
+    { "LDX", op<&CPU::LDX>(), addrMode<&CPU::ZPY>(), 4 }, // 0xB6
     {}, // 0xB7
     {}, // 0xB8
-    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ABY>(), 4 }, // 0xB9
+    { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ABY>(), 4 }, // 0xB9
     {}, // 0xBA
     {}, // 0xBB
-    { "LDY", Op<&CPU::LDY>(), AddrMode<&CPU::ABX>(), 4 }, // 0xBC
-    { "LDA", Op<&CPU::LDA>(), AddrMode<&CPU::ABX>(), 4 }, // 0xBD
-    { "LDX", Op<&CPU::LDX>(), AddrMode<&CPU::ABY>(), 4 }, // 0xBE
+    { "LDY", op<&CPU::LDY>(), addrMode<&CPU::ABX>(), 4 }, // 0xBC
+    { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ABX>(), 4 }, // 0xBD
+    { "LDX", op<&CPU::LDX>(), addrMode<&CPU::ABY>(), 4 }, // 0xBE
     {},
 
     // row 0xC
@@ -200,11 +200,11 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "DEC", Op<&CPU::DEC>(), AddrMode<&CPU::ZP0>(), 5 }, // 0xC6
+    { "DEC", op<&CPU::DEC>(), addrMode<&CPU::ZP0>(), 5 }, // 0xC6
     {},
-    { "INY", Op<&CPU::INY>(), AddrMode<&CPU::IMP>(), 2 }, // 0xC8
-    { "CMP", Op<&CPU::CMP>(), AddrMode<&CPU::IMM>(), 2 }, // 0xC9
-    { "DEX", Op<&CPU::DEX>(), AddrMode<&CPU::IMP>(), 2 }, // 0xCA
+    { "INY", op<&CPU::INY>(), addrMode<&CPU::IMP>(), 2 }, // 0xC8
+    { "CMP", op<&CPU::CMP>(), addrMode<&CPU::IMM>(), 2 }, // 0xC9
+    { "DEX", op<&CPU::DEX>(), addrMode<&CPU::IMP>(), 2 }, // 0xCA
     {},
     {},
     {},
@@ -212,7 +212,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xD
-    { "BNE", Op<&CPU::BNE>(), AddrMode<&CPU::REL>(), 2 }, // 0xD0
+    { "BNE", op<&CPU::BNE>(), addrMode<&CPU::REL>(), 2 }, // 0xD0
     {},
     {},
     {},
@@ -220,7 +220,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
     {},
     {},
-    { "CLD", Op<&CPU::CLD>(), AddrMode<&CPU::IMP>(), 2 }, // 0xD8
+    { "CLD", op<&CPU::CLD>(), addrMode<&CPU::IMP>(), 2 }, // 0xD8
     {},
     {},
     {},
@@ -230,15 +230,15 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xE
-    { "CPX", Op<&CPU::CPX>(), AddrMode<&CPU::IMM>(), 2 },
+    { "CPX", op<&CPU::CPX>(), addrMode<&CPU::IMM>(), 2 },
     {},
     {},
     {},
     {},
     {},
-    { "INC", Op<&CPU::INC>(), AddrMode<&CPU::ZP0>(), 5 }, // 0xE6
+    { "INC", op<&CPU::INC>(), addrMode<&CPU::ZP0>(), 5 }, // 0xE6
     {},
-    { "INX", Op<&CPU::INX>(), AddrMode<&CPU::IMP>(), 2 }, // 0xE8
+    { "INX", op<&CPU::INX>(), addrMode<&CPU::IMP>(), 2 }, // 0xE8
     {},
     {},
     {},
@@ -248,7 +248,7 @@ std::vector<CPU::Instruction> CPU::s_lookup{
     {},
 
     // row 0xF
-    { "BEQ", Op<&CPU::BEQ>(), AddrMode<&CPU::REL>(), 2 },
+    { "BEQ", op<&CPU::BEQ>(), addrMode<&CPU::REL>(), 2 },
     {},
     {},
     {},
@@ -267,80 +267,80 @@ std::vector<CPU::Instruction> CPU::s_lookup{
 };
 
 CPU::CPU(std::shared_ptr<Bus> bus)
-  : m_bus(std::move(bus))
+  : bus_(std::move(bus))
 {
 }
 
 void CPU::reset()
 {
     // get address to set program counter to
-    constexpr uint16_t addr_reset = 0xFFFC;
+    constexpr uint16_t addrReset = 0xFFFC;
 
     // program counter (16 bits)
-    const uint16_t lo = m_bus->read(addr_reset + 0);
-    const uint16_t hi = m_bus->read(addr_reset + 1);
-    m_pc = hi << 8 | lo;
+    const uint16_t lo = bus_->read(addrReset + 0);
+    const uint16_t hi = bus_->read(addrReset + 1);
+    pc_ = hi << 8 | lo;
 
     // reset general registers (8-bit)
-    m_a = 0;
-    m_x = 0;
-    m_y = 0;
+    a_ = 0;
+    x_ = 0;
+    y_ = 0;
 
     // reset stack pointer (8-bit)
-    m_sp = 0xFD;
+    sp_ = 0xFD;
 
     // reset status register (8-bit)
-    m_status = kUnused;
+    status_ = kUnused;
 
     // reset cycle count
-    m_cycles = 0;
+    cycles_ = 0;
 }
 
 void CPU::step()
 {
     // check whether there are any cycles remaining on the current instruction
-    if (m_cycles == 0) {
-        const auto old_pc = m_pc;
+    if (cycles_ == 0) {
+        const auto oldPc = pc_;
 
         // if not, read next opcode...
-        m_opcode = m_bus->read(m_pc++);
+        opcode_ = bus_->read(pc_++);
 
         // lookup instruction definition
-        if (m_opcode >= s_lookup.size()) {
+        if (opcode_ >= s_lookup.size()) {
             std::stringstream ss;
-            ss << "opcode 0x" << std::hex << static_cast<int>(m_opcode) << " out of range";
+            ss << "opcode 0x" << std::hex << static_cast<int>(opcode_) << " out of range";
             throw std::runtime_error(ss.str());
         }
 
-        const auto &instruction = s_lookup[m_opcode];
+        const auto &instruction = s_lookup[opcode_];
 
-        if (!instruction.addr_mode.invoke() || !instruction.operate.invoke()) {
+        if (!instruction.addrMode.invoke() || !instruction.operate.invoke()) {
             std::stringstream ss;
-            ss << "opcode 0x" << std::hex << static_cast<int>(m_opcode) << " not implemented";
+            ss << "opcode 0x" << std::hex << static_cast<int>(opcode_) << " not implemented";
             throw std::runtime_error(ss.str());
         }
 
         // how many cycles should this instruction take?
-        m_cycles = instruction.cycles;
+        cycles_ = instruction.cycles;
 
         // read from memory if necessary
-        bool extraCycle = (this->*instruction.addr_mode.invoke())();
+        bool extraCycle = (this->*instruction.addrMode.invoke())();
 
         // execute instruction
         extraCycle &= (this->*instruction.operate.invoke())();
 
         if (extraCycle) {
-            m_cycles++;
+            cycles_++;
         }
 
-        if (m_pc == 0) {
-            std::cout << "Zero " << old_pc << std::endl;
+        if (pc_ == 0) {
+            std::cout << "Zero " << oldPc << std::endl;
         }
 
         setStatusFlag(kUnused, true);
     }
 
-    m_cycles--;
+    cycles_--;
 }
 
 // Addressing modes
@@ -361,7 +361,7 @@ void CPU::step()
 // Implicit, <>
 uint8_t CPU::IMP()
 {
-    m_fetched = m_a;
+    fetched_ = a_;
     return 0;
 }
 
@@ -369,7 +369,7 @@ uint8_t CPU::IMP()
 uint8_t CPU::IMM()
 {
     // next fetch directly from instruction
-    m_addr_abs = m_pc++;
+    addrAbs_ = pc_++;
     return 0;
 }
 
@@ -377,8 +377,8 @@ uint8_t CPU::IMM()
 uint8_t CPU::ZP0()
 {
     // read absolute address
-    m_addr_abs = m_bus->read(m_pc++);
-    m_addr_abs &= 0x00FF;
+    addrAbs_ = bus_->read(pc_++);
+    addrAbs_ &= 0x00FF;
     return 0;
 }
 
@@ -386,8 +386,8 @@ uint8_t CPU::ZP0()
 uint8_t CPU::ZPX()
 {
     // read absolute address, add x offset
-    m_addr_abs = m_bus->read(m_pc++) + m_x;
-    m_addr_abs &= 0x00FF;
+    addrAbs_ = bus_->read(pc_++) + x_;
+    addrAbs_ &= 0x00FF;
     return 0;
 }
 
@@ -395,8 +395,8 @@ uint8_t CPU::ZPX()
 uint8_t CPU::ZPY()
 {
     // read absolute address, add y offset
-    m_addr_abs = m_bus->read(m_pc++) + m_y;
-    m_addr_abs &= 0x00FF;
+    addrAbs_ = bus_->read(pc_++) + y_;
+    addrAbs_ &= 0x00FF;
     return 0;
 }
 
@@ -404,9 +404,9 @@ uint8_t CPU::ZPY()
 uint8_t CPU::REL()
 {
     // read relative address
-    const auto addr = m_bus->read(m_pc++);
+    const auto addr = bus_->read(pc_++);
     // extend to 16-bit two's complement
-    m_addr_rel = addr & 0x80 ? addr | 0xFF00 : addr;
+    addrRel_ = addr & 0x80 ? addr | 0xFF00 : addr;
     return 0;
 }
 
@@ -414,9 +414,9 @@ uint8_t CPU::REL()
 uint8_t CPU::ABS()
 {
     // read 16-bit addr
-    const auto lo = m_bus->read(m_pc++);
-    const auto hi = m_bus->read(m_pc++);
-    m_addr_abs = hi << 8 | lo;
+    const auto lo = bus_->read(pc_++);
+    const auto hi = bus_->read(pc_++);
+    addrAbs_ = hi << 8 | lo;
     return 0;
 }
 
@@ -424,13 +424,13 @@ uint8_t CPU::ABS()
 uint8_t CPU::ABX()
 {
     // read 16-bit addr
-    const auto lo = m_bus->read(m_pc++);
-    const auto hi = m_bus->read(m_pc++);
-    m_addr_abs = hi << 8 | lo;
-    m_addr_abs += m_x;
+    const auto lo = bus_->read(pc_++);
+    const auto hi = bus_->read(pc_++);
+    addrAbs_ = hi << 8 | lo;
+    addrAbs_ += x_;
 
     // change of page requires an additional cycle
-    if ((m_addr_abs & 0xFF00) != hi << 8) {
+    if ((addrAbs_ & 0xFF00) != hi << 8) {
         return 1;
     }
 
@@ -441,13 +441,13 @@ uint8_t CPU::ABX()
 uint8_t CPU::ABY()
 {
     // read 16-bit addr
-    const auto lo = m_bus->read(m_pc++);
-    const auto hi = m_bus->read(m_pc++);
-    m_addr_abs = hi << 8 | lo;
-    m_addr_abs += m_y;
+    const auto lo = bus_->read(pc_++);
+    const auto hi = bus_->read(pc_++);
+    addrAbs_ = hi << 8 | lo;
+    addrAbs_ += y_;
 
     // change of page requires an additional cycle
-    if ((m_addr_abs & 0xFF00) != hi << 8) {
+    if ((addrAbs_ & 0xFF00) != hi << 8) {
         return 1;
     }
 
@@ -458,16 +458,16 @@ uint8_t CPU::ABY()
 uint8_t CPU::IND()
 {
     // read 16-bit ptr
-    const auto lo = m_bus->read(m_pc++);
-    const auto hi = m_bus->read(m_pc++);
+    const auto lo = bus_->read(pc_++);
+    const auto hi = bus_->read(pc_++);
     const auto ptr = hi << 8 | lo;
 
     if (lo == 0x00FF) {
         // Simulate page boundary hardware bug
-        m_addr_abs = m_bus->read(ptr & 0x00FF) << 8 | m_bus->read(ptr);
+        addrAbs_ = bus_->read(ptr & 0x00FF) << 8 | bus_->read(ptr);
     } else {
         // Normal behavior
-        m_addr_abs = m_bus->read(ptr + 1) << 8 | m_bus->read(ptr);
+        addrAbs_ = bus_->read(ptr + 1) << 8 | bus_->read(ptr);
     }
 
     return 0;
@@ -476,11 +476,11 @@ uint8_t CPU::IND()
 // Indexed indirect X, <8-bit table addr + X>
 uint8_t CPU::IZX()
 {
-    const uint16_t base = m_bus->read(m_pc++);
-    const uint16_t lo = m_bus->read(static_cast<uint16_t>(base + static_cast<uint16_t>(m_x)) & 0x00FF);
-    const uint16_t hi = m_bus->read(static_cast<uint16_t>(base + static_cast<uint16_t>(m_x) + 1) & 0x00FF);
+    const uint16_t base = bus_->read(pc_++);
+    const uint16_t lo = bus_->read(static_cast<uint16_t>(base + static_cast<uint16_t>(x_)) & 0x00FF);
+    const uint16_t hi = bus_->read(static_cast<uint16_t>(base + static_cast<uint16_t>(x_) + 1) & 0x00FF);
 
-    m_addr_abs = hi << 8 | lo;
+    addrAbs_ = hi << 8 | lo;
 
     return 0;
 }
@@ -488,16 +488,16 @@ uint8_t CPU::IZX()
 // Indexed indirect Y, <8-bit table addr> + Y
 uint8_t CPU::IZY()
 {
-    const uint16_t base = m_bus->read(m_pc++);
+    const uint16_t base = bus_->read(pc_++);
 
-    const auto lo = m_bus->read(base & 0x00FF);
-    const auto hi = m_bus->read((base + 1) & 0x00FF);
+    const auto lo = bus_->read(base & 0x00FF);
+    const auto hi = bus_->read((base + 1) & 0x00FF);
 
-    m_addr_abs = hi << 8 | lo;
-    m_addr_abs += m_y;
+    addrAbs_ = hi << 8 | lo;
+    addrAbs_ += y_;
 
     // change of page requires an additional cycle
-    if ((m_addr_abs & 0xFF00) != hi << 8) {
+    if ((addrAbs_ & 0xFF00) != hi << 8) {
         return 1;
     }
 
@@ -510,10 +510,10 @@ uint8_t CPU::IZY()
 
 uint8_t CPU::AND()
 {
-    m_a &= fetch();
+    a_ &= fetch();
 
-    setStatusFlag(kZero, m_a == 0);
-    setStatusFlag(kNegative, m_a & 0x80); // high bit set = negative
+    setStatusFlag(kZero, a_ == 0);
+    setStatusFlag(kNegative, a_ & 0x80); // high bit set = negative
 
     return 0;
 }
@@ -526,10 +526,10 @@ uint8_t CPU::ASL()
     setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
     setStatusFlag(kNegative, temp & 0x0080);
 
-    if (s_lookup[m_opcode].addr_mode.invoke() == &CPU::IMP) {
-        m_a = temp & 0x00FF;
+    if (s_lookup[opcode_].addrMode.invoke() == &CPU::IMP) {
+        a_ = temp & 0x00FF;
     } else {
-        m_bus->write(m_addr_abs, temp & 0x00FF);
+        bus_->write(addrAbs_, temp & 0x00FF);
     }
 
     return 0;
@@ -537,17 +537,17 @@ uint8_t CPU::ASL()
 
 uint8_t CPU::BEQ()
 {
-    if (m_status & kZero) {
-        m_cycles++;
-        m_addr_abs = m_pc + m_addr_rel;
+    if (status_ & kZero) {
+        cycles_++;
+        addrAbs_ = pc_ + addrRel_;
 
         // check for page change
-        if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
-            m_cycles++;
+        if ((addrAbs_ & 0xFF00) != (pc_ & 0xFF00)) {
+            cycles_++;
         }
 
         // new pc
-        m_pc = m_addr_abs;
+        pc_ = addrAbs_;
     }
 
     return 0;
@@ -555,17 +555,17 @@ uint8_t CPU::BEQ()
 
 uint8_t CPU::BNE()
 {
-    if (!(m_status & kZero)) {
-        m_cycles++;
-        m_addr_abs = m_pc + m_addr_rel;
+    if (!(status_ & kZero)) {
+        cycles_++;
+        addrAbs_ = pc_ + addrRel_;
 
         // check for page change
-        if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
-            m_cycles++;
+        if ((addrAbs_ & 0xFF00) != (pc_ & 0xFF00)) {
+            cycles_++;
         }
 
         // new pc
-        m_pc = m_addr_abs;
+        pc_ = addrAbs_;
     }
 
     return 0;
@@ -574,38 +574,38 @@ uint8_t CPU::BNE()
 uint8_t CPU::BRK()
 {
     // write return value to stack
-    m_bus->write(0x0100 | m_sp, m_pc >> 8);
-    m_sp--;
-    m_bus->write(0x0100 | m_sp, m_pc & 0x00FF);
-    m_sp--;
+    bus_->write(0x0100 | sp_, pc_ >> 8);
+    sp_--;
+    bus_->write(0x0100 | sp_, pc_ & 0x00FF);
+    sp_--;
 
     // write status to stack, with break set
-    m_bus->write(0x0100 | m_sp, m_status | kBreak | kUnused);
-    m_sp--;
+    bus_->write(0x0100 | sp_, status_ | kBreak | kUnused);
+    sp_--;
 
     setStatusFlag(kBreak, true);
 
     // program counter (16 bits)
-    const uint16_t lo = m_bus->read(0xFFFE);
-    const uint16_t hi = m_bus->read(0xFFFF);
-    m_pc = hi << 8 | lo;
+    const uint16_t lo = bus_->read(0xFFFE);
+    const uint16_t hi = bus_->read(0xFFFF);
+    pc_ = hi << 8 | lo;
 
     return 0;
 }
 
 uint8_t CPU::BVS()
 {
-    if (m_status & kOverflow) {
-        m_cycles++;
-        m_addr_abs = m_pc + m_addr_rel;
+    if (status_ & kOverflow) {
+        cycles_++;
+        addrAbs_ = pc_ + addrRel_;
 
         // check for page change
-        if ((m_addr_abs & 0xFF00) != (m_pc & 0xFF00)) {
-            m_cycles++;
+        if ((addrAbs_ & 0xFF00) != (pc_ & 0xFF00)) {
+            cycles_++;
         }
 
         // new pc
-        m_pc = m_addr_abs;
+        pc_ = addrAbs_;
     }
 
     return 0;
@@ -626,9 +626,9 @@ uint8_t CPU::CLD()
 uint8_t CPU::CMP()
 {
     const auto fetched = fetch();
-    const uint16_t temp = static_cast<uint16_t>(m_a) - static_cast<uint16_t>(fetched);
+    const uint16_t temp = static_cast<uint16_t>(a_) - static_cast<uint16_t>(fetched);
     // update status
-    setStatusFlag(kCarry, m_a >= fetched);
+    setStatusFlag(kCarry, a_ >= fetched);
     setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
     setStatusFlag(kNegative, temp & 0x0080);
     // fetch adds one cycle
@@ -638,9 +638,9 @@ uint8_t CPU::CMP()
 uint8_t CPU::CPX()
 {
     const auto fetched = fetch();
-    const uint16_t temp = static_cast<uint16_t>(m_x) - static_cast<uint16_t>(fetched);
+    const uint16_t temp = static_cast<uint16_t>(x_) - static_cast<uint16_t>(fetched);
     // update status
-    setStatusFlag(kCarry, m_x >= fetched);
+    setStatusFlag(kCarry, x_ >= fetched);
     setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
     setStatusFlag(kNegative, temp & 0x0080);
     // fetch adds one cycle
@@ -651,7 +651,7 @@ uint8_t CPU::DEC()
 {
     const auto fetched = fetch();
     const uint8_t temp = fetched - 1;
-    m_bus->write(m_addr_abs, temp);
+    bus_->write(addrAbs_, temp);
     setStatusFlag(kZero, temp == 0x00);
     setStatusFlag(kNegative, temp & 0x80);
     return 0;
@@ -659,18 +659,18 @@ uint8_t CPU::DEC()
 
 uint8_t CPU::DEX()
 {
-    m_x--;
-    setStatusFlag(kZero, m_x == 0x00);
-    setStatusFlag(kNegative, m_x & 0x80);
+    x_--;
+    setStatusFlag(kZero, x_ == 0x00);
+    setStatusFlag(kNegative, x_ & 0x80);
     return 0;
 }
 
 uint8_t CPU::EOR()
 {
     const auto fetched = fetch();
-    m_a ^= fetched;
-    setStatusFlag(kZero, m_a == 0x00);
-    setStatusFlag(kNegative, m_a & 0x80);
+    a_ ^= fetched;
+    setStatusFlag(kZero, a_ == 0x00);
+    setStatusFlag(kNegative, a_ & 0x80);
     return 0;
 }
 
@@ -679,7 +679,7 @@ uint8_t CPU::INC()
     // increment memory location
     const auto fetched = fetch();
     const uint16_t temp = fetched + 1;
-    m_bus->write(m_addr_abs, temp & 0x00FF);
+    bus_->write(addrAbs_, temp & 0x00FF);
     // update status
     setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
     setStatusFlag(kNegative, temp & 0x0080);
@@ -688,23 +688,23 @@ uint8_t CPU::INC()
 
 uint8_t CPU::INY()
 {
-    m_y++;
-    setStatusFlag(kZero, m_y == 0x00);
-    setStatusFlag(kNegative, m_y & 0x80);
+    y_++;
+    setStatusFlag(kZero, y_ == 0x00);
+    setStatusFlag(kNegative, y_ & 0x80);
     return 0;
 }
 
 uint8_t CPU::INX()
 {
-    m_x++;
-    setStatusFlag(kZero, m_x == 0x00);
-    setStatusFlag(kNegative, m_x & 0x80);
+    x_++;
+    setStatusFlag(kZero, x_ == 0x00);
+    setStatusFlag(kNegative, x_ & 0x80);
     return 0;
 }
 
 uint8_t CPU::JMP()
 {
-    m_pc = m_addr_abs;
+    pc_ = addrAbs_;
     return 0;
 }
 
@@ -712,61 +712,61 @@ uint8_t CPU::JMP()
 uint8_t CPU::JSR()
 {
     // previous address
-    const uint16_t prev_pc = m_pc - 1;
+    const uint16_t prevPc = pc_ - 1;
 
-    m_bus->write(0x0100 | m_sp, prev_pc >> 8);
-    m_sp--;
-    m_bus->write(0x0100 | m_sp, prev_pc & 0x00FF);
-    m_sp--;
+    bus_->write(0x0100 | sp_, prevPc >> 8);
+    sp_--;
+    bus_->write(0x0100 | sp_, prevPc & 0x00FF);
+    sp_--;
 
-    m_pc = m_addr_abs;
+    pc_ = addrAbs_;
     return 0;
 }
 
 uint8_t CPU::LDA()
 {
-    m_a = fetch();
-    setStatusFlag(kZero, m_a == 0);
-    setStatusFlag(kNegative, m_a & 0x80); // high bit set = negative
+    a_ = fetch();
+    setStatusFlag(kZero, a_ == 0);
+    setStatusFlag(kNegative, a_ & 0x80); // high bit set = negative
     // fetch adds one cycle
     return 1;
 }
 
 uint8_t CPU::LDX()
 {
-    m_x = fetch();
-    setStatusFlag(kZero, m_x == 0);
-    setStatusFlag(kNegative, m_x & 0x80); // high bit set = negative
+    x_ = fetch();
+    setStatusFlag(kZero, x_ == 0);
+    setStatusFlag(kNegative, x_ & 0x80); // high bit set = negative
     // fetch adds one cycle
     return 1;
 }
 
 uint8_t CPU::LDY()
 {
-    m_y = fetch();
-    setStatusFlag(kZero, m_y == 0);
-    setStatusFlag(kNegative, m_y & 0x80); // high bit set = negative
+    y_ = fetch();
+    setStatusFlag(kZero, y_ == 0);
+    setStatusFlag(kNegative, y_ & 0x80); // high bit set = negative
     // fetch adds one cycle
     return 1;
 }
 
 uint8_t CPU::ORA()
 {
-    m_a |= fetch();
+    a_ |= fetch();
 
-    setStatusFlag(kZero, m_a == 0);
-    setStatusFlag(kNegative, m_a & 0x80); // high bit set = negative
+    setStatusFlag(kZero, a_ == 0);
+    setStatusFlag(kNegative, a_ & 0x80); // high bit set = negative
 
     return 0;
 }
 
 uint8_t CPU::RTS()
 {
-    m_sp++;
-    m_pc = static_cast<uint16_t>(m_bus->read(0x0100 + m_sp));
-    m_sp++;
-    m_pc |= static_cast<uint16_t>(m_bus->read(0x0100 + m_sp)) << 8;
-    m_pc++;
+    sp_++;
+    pc_ = static_cast<uint16_t>(bus_->read(0x0100 + sp_));
+    sp_++;
+    pc_ |= static_cast<uint16_t>(bus_->read(0x0100 + sp_)) << 8;
+    pc_++;
 
     return 0;
 }
@@ -779,23 +779,23 @@ uint8_t CPU::SEI()
 
 uint8_t CPU::STA()
 {
-    m_bus->write(m_addr_abs, m_a);
+    bus_->write(addrAbs_, a_);
     return 0;
 }
 
 uint8_t CPU::TAX()
 {
-    m_x = m_a;
+    x_ = a_;
 
-    setStatusFlag(kZero, m_x == 0);
-    setStatusFlag(kNegative, m_x & 0x80); // high bit set = negative
+    setStatusFlag(kZero, x_ == 0);
+    setStatusFlag(kNegative, x_ & 0x80); // high bit set = negative
 
     return 0;
 }
 
 uint8_t CPU::TXS()
 {
-    setRegSP(m_x);
+    setRegSP(x_);
     return 0;
 }
 
@@ -806,9 +806,9 @@ uint8_t CPU::XXX()
 
 uint8_t CPU::fetch()
 {
-    if (s_lookup[m_opcode].addr_mode.invoke() != &CPU::IMP) {
-        m_fetched = m_bus->read(m_addr_abs);
+    if (s_lookup[opcode_].addrMode.invoke() != &CPU::IMP) {
+        fetched_ = bus_->read(addrAbs_);
     }
 
-    return m_fetched;
+    return fetched_;
 }

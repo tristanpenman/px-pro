@@ -7,11 +7,11 @@ PPU::PPU() = default;
 uint8_t PPU::read(const uint32_t addr) const
 {
     if (addr >= kRegisterBase && addr < kRegisterEnd) {
-        return m_registers[addr - kRegisterBase];
+        return registers_[addr - kRegisterBase];
     }
 
     if (addr >= kGraphicsBase && addr < kGraphicsEnd) {
-        return m_data[addr - kGraphicsBase];
+        return data_[addr - kGraphicsBase];
     }
 
     return 0;
@@ -20,16 +20,16 @@ uint8_t PPU::read(const uint32_t addr) const
 void PPU::write(const uint32_t addr, const uint8_t value)
 {
     if (addr >= kRegisterBase && addr < kRegisterEnd) {
-        m_registers[addr - kRegisterBase] = value;
+        registers_[addr - kRegisterBase] = value;
         return;
     }
 
     if (addr >= kGraphicsBase && addr < kGraphicsEnd) {
-        m_data[addr - kGraphicsBase] = value;
+        data_[addr - kGraphicsBase] = value;
     }
 }
 
-std::array<uint8_t, PPU::kFramebufferWidth * PPU::kFramebufferHeight * 3> PPU::rgb_buffer() const
+std::array<uint8_t, PPU::kFramebufferWidth * PPU::kFramebufferHeight * 3> PPU::rgbBuffer() const
 {
     std::array<uint8_t, kFramebufferWidth * kFramebufferHeight * 3> buffer = {};
 
@@ -44,30 +44,30 @@ std::array<uint8_t, PPU::kFramebufferWidth * PPU::kFramebufferHeight * 3> PPU::r
             const uint32_t tilePxX = screenX % 8;
 
             // tile entry
-            const auto tileIndex = m_data[kTilemapBase + tileIndexY * kTilemapWidth + tileIndexX];
-            const auto tileEntry = m_data[kTileData + tileIndex * kTileSide * kTileSide + tilePxY * kTileSide + tilePxX];
+            const auto tileIndex = data_[kTilemapBase + tileIndexY * kTilemapWidth + tileIndexX];
+            const auto tileEntry = data_[kTileData + tileIndex * kTileSide * kTileSide + tilePxY * kTileSide + tilePxX];
 
             // palette entry
             const auto palIndex = tileEntry * 3 / 2;
-            const auto palEntry0 = m_data[kPaletteBase + (palIndex & 0x0F)];
-            const auto palEntry1 = m_data[kPaletteBase + (palIndex & 0x0F) + 1];
+            const auto palEntry0 = data_[kPaletteBase + (palIndex & 0x0F)];
+            const auto palEntry1 = data_[kPaletteBase + (palIndex & 0x0F) + 1];
 
             // position actual palette entry depends on whether this is an odd or even index
             const auto isEvenIndex = (palIndex & 1U) == 0;
-            const uint16_t pixel_12 = isEvenIndex ?
+            const uint16_t pixel12 = isEvenIndex ?
                 static_cast<uint16_t>(palEntry0) | static_cast<uint16_t>(palEntry1) << 8 :
                 static_cast<uint16_t>(palEntry0 >> 4) | static_cast<uint16_t>(palEntry1) << 4;
 
             // convert to 24-bit RGB
-            const auto r = static_cast<uint8_t>((pixel_12 >> 8 & 0x0F) * 17);
-            const auto g = static_cast<uint8_t>((pixel_12 >> 4 & 0x0F) * 17);
-            const auto b = static_cast<uint8_t>((pixel_12 >> 0 & 0x0F) * 17);
+            const auto r = static_cast<uint8_t>((pixel12 >> 8 & 0x0F) * 17);
+            const auto g = static_cast<uint8_t>((pixel12 >> 4 & 0x0F) * 17);
+            const auto b = static_cast<uint8_t>((pixel12 >> 0 & 0x0F) * 17);
 
             // destination index in framebuffer
-            const uint32_t dst_index = (screenY * kFramebufferWidth + screenX) * 3;
-            buffer[dst_index + 0] = r;
-            buffer[dst_index + 1] = g;
-            buffer[dst_index + 2] = b;
+            const uint32_t dstIndex = (screenY * kFramebufferWidth + screenX) * 3;
+            buffer[dstIndex + 0] = r;
+            buffer[dstIndex + 1] = g;
+            buffer[dstIndex + 2] = b;
         }
     }
 

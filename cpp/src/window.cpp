@@ -14,21 +14,21 @@
 #include "cpu.h"
 #include "ppu.h"
 
-extern std::shared_ptr<Bus> g_bus;
-extern std::shared_ptr<CPU> g_cpu;
+extern std::shared_ptr<Bus> bus;
+extern std::shared_ptr<CPU> cpu;
 
 namespace {
 
-constexpr ImVec4 clear_color(0.1f, 0.18f, 0.24f, 1.00f);
+constexpr ImVec4 kClearColor(0.1f, 0.18f, 0.24f, 1.00f);
 
 constexpr const char* kDisassemblyWindowName = "Disassembly";
 constexpr const char* kMemoryWindowName = "Raw Memory";
 constexpr const char* kFramebufferWindowName = "Framebuffer";
 constexpr const char* kCpuWindowName = "CPU Status";
 
-void generate_dock_layout()
+void generateDockLayout()
 {
-    const ImGuiWindowFlags hostWindowFlags =
+    constexpr ImGuiWindowFlags hostWindowFlags =
           ImGuiWindowFlags_NoDocking
         | ImGuiWindowFlags_NoTitleBar
         | ImGuiWindowFlags_NoCollapse
@@ -61,9 +61,9 @@ void generate_dock_layout()
 
         // Right side gets fixed starting proportions
         ImGuiID leftNode = dockId;
-        constexpr float desiredWidth = 680.0f; // in pixels
+        constexpr float kDesiredWidth = 680.0f; // in pixels
         const ImGuiDockNode* parentNode = ImGui::DockBuilderGetNode(dockId);
-        const float ratio = desiredWidth / parentNode->Size.x;
+        const float ratio = kDesiredWidth / parentNode->Size.x;
         const ImGuiID rightNode = ImGui::DockBuilderSplitNode(leftNode, ImGuiDir_Right, ratio, nullptr, &leftNode);
 
         // Left side: disassembly (top) + resizable raw memory (bottom)
@@ -91,17 +91,17 @@ void generate_dock_layout()
 
 } // namespace
 
-static void glfw_error_callback(const int error, const char* description)
+static void glfwErrorCallback(const int error, const char* description)
 {
     std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }
 
-void generate_cpu_window()
+void generateCpuWindow()
 {
-    static int step = 0;
+    static int stepCount = 0;
     static bool halted = false;
     static bool running = false;
-    static std::string error_message;
+    static std::string errorMessage;
 
     ImGui::Begin(kCpuWindowName);
 
@@ -113,14 +113,14 @@ void generate_cpu_window()
 
     if (ImGui::Button("Step")) {
         try {
-            g_cpu->step();
-            step++;
+            cpu->step();
+            stepCount++;
         } catch (const std::exception& ex) {
             halted = true;
-            error_message = ex.what();
+            errorMessage = ex.what();
         } catch (...) {
             halted = true;
-            error_message = "Unknown error while processing instruction";
+            errorMessage = "Unknown error while processing instruction";
         }
     }
 
@@ -134,15 +134,15 @@ void generate_cpu_window()
         try {
             constexpr int kRunStepsPerFrame = 1000;
             for (int i = 0; i < kRunStepsPerFrame; ++i) {
-                g_cpu->step();
+                cpu->step();
             }
-            step += kRunStepsPerFrame;
+            stepCount += kRunStepsPerFrame;
         } catch (const std::exception& ex) {
             halted = true;
-            error_message = ex.what();
+            errorMessage = ex.what();
         } catch (...) {
             halted = true;
-            error_message = "Unknown error while processing instruction";
+            errorMessage = "Unknown error while processing instruction";
         }
     }
 
@@ -153,67 +153,67 @@ void generate_cpu_window()
     ImGui::SameLine();
 
     if (ImGui::Button("Reset")) {
-        g_cpu->reset();
+        cpu->reset();
         running = false;
-        step = 0;
+        stepCount = 0;
         halted = false;
-        error_message.clear();
+        errorMessage.clear();
     }
 
-    ImGui::Text("step = %d", step);
+    ImGui::Text("stepCount = %d", stepCount);
 
     if (halted) {
         ImGui::Spacing();
         ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "CPU halted due to exception");
-        ImGui::TextWrapped("Error: %s", error_message.c_str());
+        ImGui::TextWrapped("Error: %s", errorMessage.c_str());
         ImGui::TextWrapped("Reset the CPU to continue.");
     }
 
     {
-        const float pY = ImGui::GetCursorPosY();
-        ImGui::SetCursorPosY(pY + 15.0f);
+        const float posY = ImGui::GetCursorPosY();
+        ImGui::SetCursorPosY(posY + 15.0f);
 
         // registers
-        ImGui::Text("pc = %04x", g_cpu->pc());
-        ImGui::Text("sp = %02x", g_cpu->sp());
-        ImGui::Text("a = %02x", g_cpu->a());
-        ImGui::Text("x = %02x", g_cpu->x());
-        ImGui::Text("y = %02x", g_cpu->y());
+        ImGui::Text("pc = %04x", cpu->getRegPC());
+        ImGui::Text("sp = %02x", cpu->getRegSP());
+        ImGui::Text("a = %02x", cpu->getRegA());
+        ImGui::Text("x = %02x", cpu->getRegX());
+        ImGui::Text("y = %02x", cpu->getRegY());
     }
 
     {
-        const float pY = ImGui::GetCursorPosY();
-        ImGui::SetCursorPosY(pY + 15.0f);
+        const float posY = ImGui::GetCursorPosY();
+        ImGui::SetCursorPosY(posY + 15.0f);
 
         // status
-        ImGui::Text("C = %d", g_cpu->status() & CPU::kCarry ? 1 : 0);
-        ImGui::Text("Z = %d", g_cpu->status() & CPU::kZero ? 1 : 0);
-        ImGui::Text("I = %d", g_cpu->status() & CPU::kInterruptDisable ? 1 : 0);
-        ImGui::Text("D = %d", g_cpu->status() & CPU::kDecimal ? 1 : 0);
-        ImGui::Text("B = %d", g_cpu->status() & CPU::kBreak ? 1 : 0);
-        ImGui::Text("1 = %d", g_cpu->status() & CPU::kUnused ? 1 : 0);
-        ImGui::Text("V = %d", g_cpu->status() & CPU::kOverflow ? 1 : 0);
-        ImGui::Text("N = %d", g_cpu->status() & CPU::kNegative ? 1 : 0);
+        ImGui::Text("C = %d", cpu->getStatus() & CPU::kCarry ? 1 : 0);
+        ImGui::Text("Z = %d", cpu->getStatus() & CPU::kZero ? 1 : 0);
+        ImGui::Text("I = %d", cpu->getStatus() & CPU::kInterruptDisable ? 1 : 0);
+        ImGui::Text("D = %d", cpu->getStatus() & CPU::kDecimal ? 1 : 0);
+        ImGui::Text("B = %d", cpu->getStatus() & CPU::kBreak ? 1 : 0);
+        ImGui::Text("1 = %d", cpu->getStatus() & CPU::kUnused ? 1 : 0);
+        ImGui::Text("V = %d", cpu->getStatus() & CPU::kOverflow ? 1 : 0);
+        ImGui::Text("N = %d", cpu->getStatus() & CPU::kNegative ? 1 : 0);
     }
 
     ImGui::End();
 }
 
-void generate_disassembly_window()
+void generateDisassemblyWindow()
 {
     ImGui::Begin(kDisassemblyWindowName);
     ImGui::Text("PC-centric listing (approximate disassembly)");
     ImGui::Separator();
 
-    const uint16_t pc = g_cpu->pc();
+    const uint16_t pc = cpu->getRegPC();
     constexpr uint16_t kLinesBefore = 24;
     constexpr uint16_t kLinesAfter = 64;
     const auto start = static_cast<uint16_t>(pc - kLinesBefore);
     const auto end = static_cast<uint16_t>(pc + kLinesAfter);
 
-    if (ImGui::BeginChild("disassembly_scroll_region", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar)) {
+    if (ImGui::BeginChild("disassemblyScrollRegion", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar)) {
         for (uint16_t addr = start; addr != end; ++addr) {
-            const uint8_t opcode = g_bus->read(addr);
+            const uint8_t opcode = bus->read(addr);
 
             if (addr == pc) {
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.85f, 1.0f, 1.0f));
@@ -229,36 +229,36 @@ void generate_disassembly_window()
     ImGui::End();
 }
 
-void generate_memory_window(const char *name, const uint16_t base_addr, const size_t byte_count)
+void generateMemoryWindow(const char *name, const uint16_t baseAddr, const size_t byteCount)
 {
     ImGui::Begin(name);
-    ImGui::Text("Range: %04X - %04X", base_addr, static_cast<uint16_t>(base_addr + byte_count - 1));
+    ImGui::Text("Range: %04X - %04X", baseAddr, static_cast<uint16_t>(baseAddr + byteCount - 1));
     ImGui::Separator();
 
-    constexpr auto flags = ImGuiWindowFlags_HorizontalScrollbar;
+    constexpr auto kFlags = ImGuiWindowFlags_HorizontalScrollbar;
 
     // Scrollable region
-    if (ImGui::BeginChild("memory_scroll_region", ImVec2(0, 0), true, flags)) {
-        constexpr int bytes_per_row = 16;
-        const size_t row_count = (byte_count + bytes_per_row - 1) / bytes_per_row;
+    if (ImGui::BeginChild("memoryScrollRegion", ImVec2(0, 0), true, kFlags)) {
+        constexpr int kBytesPerRow = 16;
+        const size_t rowCount = (byteCount + kBytesPerRow - 1) / kBytesPerRow;
 
-        for (size_t row = 0; row < row_count; ++row) {
-            const auto row_addr = static_cast<uint16_t>(base_addr + row * bytes_per_row);
+        for (size_t row = 0; row < rowCount; ++row) {
+            const auto rowAddr = static_cast<uint16_t>(baseAddr + row * kBytesPerRow);
 
-            ImGui::Text("%04X:", row_addr);
+            ImGui::Text("%04X:", rowAddr);
             ImGui::SameLine();
 
-            for (int col = 0; col < bytes_per_row; ++col) {
-                const size_t index = row * bytes_per_row + col;
-                if (index >= byte_count) {
+            for (int col = 0; col < kBytesPerRow; ++col) {
+                const size_t index = row * kBytesPerRow + col;
+                if (index >= byteCount) {
                     break;
                 }
 
-                const auto addr = static_cast<uint16_t>(base_addr + index);
-                const uint8_t value = g_bus->read(addr);
+                const auto addr = static_cast<uint16_t>(baseAddr + index);
+                const uint8_t value = bus->read(addr);
 
                 ImGui::Text("%02X", value);
-                if (col < bytes_per_row - 1) {
+                if (col < kBytesPerRow - 1) {
                     ImGui::SameLine();
                 }
             }
@@ -268,30 +268,30 @@ void generate_memory_window(const char *name, const uint16_t base_addr, const si
     ImGui::End();
 }
 
-void generate_status_bar(const ImGuiIO& io)
+void generateStatusBar(const ImGuiIO& io)
 {
     ImGuiViewport* viewport = ImGui::GetMainViewport();
     if (!viewport) {
         return;
     }
 
-    constexpr auto flags =
+    constexpr auto kFlags =
           ImGuiWindowFlags_NoScrollbar
         | ImGuiWindowFlags_NoScrollWithMouse
         | ImGuiWindowFlags_NoSavedSettings
         | ImGuiWindowFlags_NoNavFocus;
 
-    if (ImGui::BeginViewportSideBar("##MainStatusBar", viewport, ImGuiDir_Down, ImGui::GetFrameHeight() * 1.5f, flags)) {
+    if (ImGui::BeginViewportSideBar("##MainStatusBar", viewport, ImGuiDir_Down, ImGui::GetFrameHeight() * 1.5f, kFlags)) {
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
         ImGui::End();
     }
 }
 
-void generate_framebuffer_window()
+void generateFramebufferWindow()
 {
     static GLuint texture = 0;
 
-    const auto rgb_data = g_bus->ppu().rgb_buffer();
+    const auto rgbData = bus->ppu().rgbBuffer();
 
     if (texture == 0) {
         glGenTextures(1, &texture);
@@ -311,7 +311,7 @@ void generate_framebuffer_window()
             0,
             GL_RGB,
             GL_UNSIGNED_BYTE,
-            rgb_data.data());
+            rgbData.data());
     } else {
         glBindTexture(GL_TEXTURE_2D, texture);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
@@ -324,7 +324,7 @@ void generate_framebuffer_window()
             PPU::kFramebufferHeight,
             GL_RGB,
             GL_UNSIGNED_BYTE,
-            rgb_data.data());
+            rgbData.data());
     }
 
     ImGui::Begin(kFramebufferWindowName);
@@ -332,16 +332,16 @@ void generate_framebuffer_window()
     ImGui::Separator();
 
     constexpr float kDisplayScale = 2.0f;
-    constexpr ImVec2 size(
+    constexpr ImVec2 kSize(
         static_cast<float>(PPU::kFramebufferWidth) * kDisplayScale,
         static_cast<float>(PPU::kFramebufferHeight) * kDisplayScale);
-    ImGui::Image(texture, size);
+    ImGui::Image(texture, kSize);
     ImGui::End();
 }
 
-int main_window()
+int mainWindow()
 {
-    glfwSetErrorCallback(glfw_error_callback);
+    glfwSetErrorCallback(glfwErrorCallback);
     if (!glfwInit()) {
         return 1;
     }
@@ -389,21 +389,21 @@ int main_window()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        generate_dock_layout();
-        generate_disassembly_window();
-        generate_memory_window(kMemoryWindowName, 0, 0x0800);
-        generate_memory_window("ROM", 0x8000, 0x8000);
-        generate_memory_window("FB", 0x4000, 0x1C200);
-        generate_framebuffer_window();
-        generate_cpu_window();
-        generate_status_bar(io);
+        generateDockLayout();
+        generateDisassemblyWindow();
+        generateMemoryWindow(kMemoryWindowName, 0, 0x0800);
+        generateMemoryWindow("ROM", 0x8000, 0x8000);
+        generateMemoryWindow("FB", 0x4000, 0x1C200);
+        generateFramebufferWindow();
+        generateCpuWindow();
+        generateStatusBar(io);
 
         // Rendering
         ImGui::Render();
-        int display_w, display_h;
-        glfwGetFramebufferSize(window, &display_w, &display_h);
-        glViewport(0, 0, display_w, display_h);
-        glClearColor(clear_color.x, clear_color.y, clear_color.z, clear_color.w);
+        int displayWidth, displayHeight;
+        glfwGetFramebufferSize(window, &displayWidth, &displayHeight);
+        glViewport(0, 0, displayWidth, displayHeight);
+        glClearColor(kClearColor.x, kClearColor.y, kClearColor.z, kClearColor.w);
         glClear(GL_COLOR_BUFFER_BIT);
 
         ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());

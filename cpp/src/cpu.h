@@ -31,34 +31,34 @@ public:
         kNegative         = 1 << 7
     };
 
-    [[nodiscard]] uint8_t a() const
+    [[nodiscard]] uint8_t getRegA() const
     {
-        return m_a;
+        return a_;
     }
 
-    [[nodiscard]] uint16_t pc() const
+    [[nodiscard]] uint16_t getRegPC() const
     {
-        return m_pc;
+        return pc_;
     }
 
-    [[nodiscard]] uint8_t sp() const
+    [[nodiscard]] uint8_t getRegSP() const
     {
-        return m_sp;
+        return sp_;
     }
 
-    [[nodiscard]] uint8_t status() const
+    [[nodiscard]] uint8_t getStatus() const
     {
-        return m_status;
+        return status_;
     }
 
-    [[nodiscard]] uint8_t x() const
+    [[nodiscard]] uint8_t getRegX() const
     {
-        return m_x;
+        return x_;
     }
 
-    [[nodiscard]] uint8_t y() const
+    [[nodiscard]] uint8_t getRegY() const
     {
-        return m_y;
+        return y_;
     }
 
     //
@@ -67,35 +67,35 @@ public:
 
     void setRegA(const uint8_t a)
     {
-        m_a = a;
+        a_ = a;
     }
 
     void setRegSP(const uint8_t sp)
     {
-        m_sp = sp;
+        sp_ = sp;
     }
 
     void setRegX(const uint8_t x)
     {
-        m_x = x;
+        x_ = x;
     }
 
     void setRegY(const uint8_t y)
     {
-        m_y = y;
+        y_ = y;
     }
 
     void setStatus(const uint8_t status)
     {
-        m_status = status;
+        status_ = status;
     }
 
     void setStatusFlag(const Status flag, const bool value)
     {
         if (value) {
-            m_status |= flag;
+            status_ |= flag;
         } else {
-            m_status &= ~flag;
+            status_ &= ~flag;
         }
     }
 
@@ -127,14 +127,14 @@ public:
     };
 
     template<Microcode Method>
-    [[nodiscard]] static consteval AddressingMode AddrMode()
+    [[nodiscard]] static consteval AddressingMode addrMode()
     {
         static_assert(isAddressingMode(Method), "Method is not a CPU addressing mode");
         return AddressingMode(Method);
     }
 
     template<Microcode Method>
-    [[nodiscard]] static consteval Operation Op()
+    [[nodiscard]] static consteval Operation op()
     {
         static_assert(isOperation(Method), "Method is not a CPU opcode implementation");
         return Operation(Method);
@@ -222,30 +222,30 @@ private:
     {
         std::string name;
         Operation operate;
-        AddressingMode addr_mode;
+        AddressingMode addrMode;
         uint8_t cycles;
     };
 
     static std::vector<Instruction> s_lookup;
 
-    std::shared_ptr<Bus> m_bus;
+    std::shared_ptr<Bus> bus_;
 
     // registers
-    uint8_t m_a{};
-    uint8_t m_x{};
-    uint8_t m_y{};
-    uint8_t m_sp{};
-    uint16_t m_pc{};
-    uint8_t m_status{};
+    uint8_t a_{};
+    uint8_t x_{};
+    uint8_t y_{};
+    uint8_t sp_{};
+    uint16_t pc_{};
+    uint8_t status_{};
 
     // current opcode
-    uint8_t m_opcode{};
+    uint8_t opcode_{};
 
     // number of cycles remaining
-    uint8_t m_cycles{};
+    uint8_t cycles_{};
 
     // addressing internals
-    uint16_t m_addr_abs = 0x0000; // All used memory addresses end up in here
-	uint16_t m_addr_rel = 0x00;   // Represents absolute address following a branch
-    uint8_t m_fetched{};
+    uint16_t addrAbs_ = 0x0000; // All used memory addresses end up in here
+	uint16_t addrRel_ = 0x00;   // Represents absolute address following a branch
+    uint8_t fetched_{};
 };

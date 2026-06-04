@@ -4,8 +4,9 @@
 
 - Indentation is four spaces and opening braces are placed on the next line for functions and class methods.
 - Use `#pragma once` for header guards, with standard library includes listed before local headers and separated by a blank line.
-- Class names use PascalCase (e.g., `CPU`, `Bus`, `PPU`), free functions use lower snake case like `main_window` and `generate_ui`.
-- Member variables are prefixed with `m_`, and static variables use a `s_` prefix.
+- Class names use PascalCase (e.g., `CPU`, `Bus`, `PPU`), and functions use camelCase (e.g., `mainWindow`, `generateUi`).
+- Local variables, parameters, and struct fields use camelCase (e.g., `byteCount`, `baseAddr`).
+- Member variables use camelCase with a trailing underscore (e.g., `bar_`, `byteCount_`).
 - Enum flags and constants use a `k` prefix with PascalCase names (e.g., `kFirst`, `kSecond`).
 - Use `std::shared_ptr` for shared ownership, with constructor injection for dependencies.
 - Prefer `const` correctness for read-only methods and pass-by-value for small types while using references for larger objects or smart pointers.
@@ -36,21 +37,21 @@ public:
 
     int32_t count() const
     {
-        auto total = s_start;
-        if (g_enabled) {
+        auto total = kStart;
+        if (enabled) {
             for (int32_t i = 0; i < 4; i++) {
                 // loop body
                 total += i;
             }
         }
 
-        return i;
+        return total;
     }
 
 private:
-    std::shared_ptr<Bar> m_bar;
+    std::shared_ptr<Bar> bar_;
 
-    static int32_t s_start = 3;
+    static constexpr int32_t kStart = 3;
 };
 ```
 

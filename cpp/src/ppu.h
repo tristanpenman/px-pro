@@ -51,9 +51,9 @@ public:
     void write(uint32_t addr, uint8_t value);
 
     /// Generate the framebuffer
-    [[nodiscard]] std::array<uint8_t, kFramebufferWidth * kFramebufferHeight * 3> rgb_buffer() const;
+    [[nodiscard]] std::array<uint8_t, kFramebufferWidth * kFramebufferHeight * 3> rgbBuffer() const;
 
 private:
-    uint8_t m_registers[kRegisterSize] = {};
-    uint8_t m_data[kGraphicsSize] = {};
+    uint8_t registers_[kRegisterSize] = {};
+    uint8_t data_[kGraphicsSize] = {};
 };
