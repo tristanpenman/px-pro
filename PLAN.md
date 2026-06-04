@@ -26,30 +26,30 @@
 ## Emulator
 
 - CPU based on NMOS 6502 (**in progress**)
-  - Understand basic functionality
-    - Registers
-    - Cycle Counter
-    - Status Flags
-  - What happens when reset is triggered?
-    - Initial state
-      - Program counter
-      - Status flags
-  - Helpers for addressing modes
+  - ~~Understand basic functionality~~
+    - ~~Registers~~
+    - ~~Cycle Counter~~
+    - ~~Status Flags~~
+  - ~~What happens when reset is triggered?~~
+    - ~~Initial state~~
+      - ~~Program counter~~
+      - ~~Status flags~~
+  - ~~Helpers for addressing modes~~
   - OpCode table
-    - Instruction handlers
+    - Instruction handlers (**in progress**)
     - Number of cycles required
   - Interrupts
-- Bus
-  - Read / write
-  - RAM
-  - Memory mapping
+- ~~Bus~~
+  - ~~Read / write~~
+  - ~~RAM~~
+  - ~~Memory mapping~~
+- ~~GUI~~
+  - ~~Basic window~~
+  - ~~Memory inspector~~
+  - ~~Step-by-step debugger~~
 - Tests
   - Basic file IO to read rom into memory
   - Simple programs
-- GUI (Qt)
-  - Basic window
-  - Memory inspector
-  - Step-by-step debugger
 - Input (NES-style MMIO)
   - Add INPUT_STROBE + INPUT_PORT registers on bus
   - Latch/shift button serialization compatible with NES polling flow
