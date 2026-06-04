@@ -105,3 +105,6 @@ a.out
 build
 build-*
 cmake-build-*
+
+# ImGUI
+imgui.ini

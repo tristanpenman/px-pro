@@ -26,9 +26,9 @@ constexpr const char* kMemoryWindowName = "Raw Memory";
 constexpr const char* kFramebufferWindowName = "Framebuffer";
 constexpr const char* kCpuWindowName = "CPU Status";
 
-void generate_dockspace_layout()
+void generate_dock_layout()
 {
-    ImGuiWindowFlags host_window_flags =
+    const ImGuiWindowFlags hostWindowFlags =
           ImGuiWindowFlags_NoDocking
         | ImGuiWindowFlags_NoTitleBar
         | ImGuiWindowFlags_NoCollapse
@@ -45,42 +45,45 @@ void generate_dockspace_layout()
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
-    ImGui::Begin("MainDockspaceHost", nullptr, host_window_flags);
+    ImGui::Begin("MainDockHost", nullptr, hostWindowFlags);
     ImGui::PopStyleVar(3);
 
-    const ImGuiID dockspace_id = ImGui::GetID("MainDockspace");
-    ImGui::DockSpace(dockspace_id, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
+    const ImGuiID dockId = ImGui::GetID("MainDock");
+    ImGui::DockSpace(dockId, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
 
     static bool initialized = false;
     if (!initialized) {
         initialized = true;
 
-        ImGui::DockBuilderRemoveNode(dockspace_id);
-        ImGui::DockBuilderAddNode(dockspace_id, ImGuiDockNodeFlags_DockSpace);
-        ImGui::DockBuilderSetNodeSize(dockspace_id, viewport->Size);
+        ImGui::DockBuilderRemoveNode(dockId);
+        ImGui::DockBuilderAddNode(dockId, ImGuiDockNodeFlags_DockSpace);
+        ImGui::DockBuilderSetNodeSize(dockId, viewport->Size);
 
-        // Right side gets fixed starting proportions like BGB's framebuffer/status column.
-        ImGuiID left_node = dockspace_id;
-        ImGuiID right_node = ImGui::DockBuilderSplitNode(left_node, ImGuiDir_Right, 0.34f, nullptr, &left_node);
+        // Right side gets fixed starting proportions
+        ImGuiID leftNode = dockId;
+        constexpr float desiredWidth = 680.0f; // in pixels
+        const ImGuiDockNode* parentNode = ImGui::DockBuilderGetNode(dockId);
+        const float ratio = desiredWidth / parentNode->Size.x;
+        const ImGuiID rightNode = ImGui::DockBuilderSplitNode(leftNode, ImGuiDir_Right, ratio, nullptr, &leftNode);
 
-        // Left side: disassembly (top) + resizable raw memory (bottom).
-        ImGuiID memory_node = left_node;
-        ImGuiID disassembly_node = ImGui::DockBuilderSplitNode(memory_node, ImGuiDir_Up, 0.62f, nullptr, &memory_node);
+        // Left side: disassembly (top) + resizable raw memory (bottom)
+        ImGuiID memoryNode = leftNode;
+        const ImGuiID disassemblyNode = ImGui::DockBuilderSplitNode(memoryNode, ImGuiDir_Up, 0.62f, nullptr, &memoryNode);
 
-        // Right side: framebuffer (top) + CPU status (bottom).
-        ImGuiID cpu_node = right_node;
-        ImGuiID framebuffer_node = ImGui::DockBuilderSplitNode(cpu_node, ImGuiDir_Up, 0.67f, nullptr, &cpu_node);
+        // Right side: framebuffer (top) + CPU status (bottom)
+        ImGuiID cpuNode = rightNode;
+        const ImGuiID framebufferNode = ImGui::DockBuilderSplitNode(cpuNode, ImGuiDir_Up, 0.75f, nullptr, &cpuNode);
 
-        ImGui::DockBuilderDockWindow(kDisassemblyWindowName, disassembly_node);
-        ImGui::DockBuilderDockWindow(kMemoryWindowName, memory_node);
-        ImGui::DockBuilderDockWindow(kFramebufferWindowName, framebuffer_node);
-        ImGui::DockBuilderDockWindow(kCpuWindowName, cpu_node);
+        ImGui::DockBuilderDockWindow(kDisassemblyWindowName, disassemblyNode);
+        ImGui::DockBuilderDockWindow(kMemoryWindowName, memoryNode);
+        ImGui::DockBuilderDockWindow(kFramebufferWindowName, framebufferNode);
+        ImGui::DockBuilderDockWindow(kCpuWindowName, cpuNode);
 
         // Optional extra windows can float and be docked by the user.
-        ImGui::DockBuilderDockWindow("ROM", memory_node);
-        ImGui::DockBuilderDockWindow("FB", memory_node);
+        ImGui::DockBuilderDockWindow("ROM", memoryNode);
+        ImGui::DockBuilderDockWindow("FB", memoryNode);
 
-        ImGui::DockBuilderFinish(dockspace_id);
+        ImGui::DockBuilderFinish(dockId);
     }
 
     ImGui::End();
@@ -205,8 +208,8 @@ void generate_disassembly_window()
     const uint16_t pc = g_cpu->pc();
     constexpr uint16_t kLinesBefore = 24;
     constexpr uint16_t kLinesAfter = 64;
-    const uint16_t start = static_cast<uint16_t>(pc - kLinesBefore);
-    const uint16_t end = static_cast<uint16_t>(pc + kLinesAfter);
+    const auto start = static_cast<uint16_t>(pc - kLinesBefore);
+    const auto end = static_cast<uint16_t>(pc + kLinesAfter);
 
     if (ImGui::BeginChild("disassembly_scroll_region", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar)) {
         for (uint16_t addr = start; addr != end; ++addr) {
@@ -288,6 +291,8 @@ void generate_framebuffer_window()
 {
     static GLuint texture = 0;
 
+    const auto rgb_data = g_bus->ppu().rgb_buffer();
+
     if (texture == 0) {
         glGenTextures(1, &texture);
         glBindTexture(GL_TEXTURE_2D, texture);
@@ -295,22 +300,32 @@ void generate_framebuffer_window()
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glTexImage2D(
+            GL_TEXTURE_2D,
+            0,
+            GL_RGB,
+            PPU::kFramebufferWidth,
+            PPU::kFramebufferHeight,
+            0,
+            GL_RGB,
+            GL_UNSIGNED_BYTE,
+            rgb_data.data());
+    } else {
+        glBindTexture(GL_TEXTURE_2D, texture);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+        glTexSubImage2D(
+            GL_TEXTURE_2D,
+            0,
+            0,
+            0,
+            PPU::kFramebufferWidth,
+            PPU::kFramebufferHeight,
+            GL_RGB,
+            GL_UNSIGNED_BYTE,
+            rgb_data.data());
     }
-
-    const auto rgb_data = g_bus->ppu().rgb_buffer();
-
-    glBindTexture(GL_TEXTURE_2D, texture);
-    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-    glTexImage2D(
-        GL_TEXTURE_2D,
-        0,
-        GL_RGB,
-        PPU::kFramebufferWidth,
-        PPU::kFramebufferHeight,
-        0,
-        GL_RGB,
-        GL_UNSIGNED_BYTE,
-        rgb_data.data());
 
     ImGui::Begin(kFramebufferWindowName);
     ImGui::Text("Source range: 0x4000 - 0x201FF (12bpp, RGB444)");
@@ -374,7 +389,7 @@ int main_window()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
-        generate_dockspace_layout();
+        generate_dock_layout();
         generate_disassembly_window();
         generate_memory_window(kMemoryWindowName, 0, 0x0800);
         generate_memory_window("ROM", 0x8000, 0x8000);
