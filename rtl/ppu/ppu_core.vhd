@@ -18,7 +18,11 @@ entity ppu_core is
 end ppu_core;
 
 architecture rtl of ppu_core is
+  signal ppu_mem_addr : std_logic_vector(15 downto 0);
+  signal ppu_mem_data : std_logic_vector(7 downto 0);
 begin
+  ppu_mem_data <= (others => '0');
+
   u_ppu_vga: entity work.ppu_vga
     port map(
       clk          => clk,
@@ -27,6 +31,8 @@ begin
       bus_data_out => bus_data_out,
       bus_rw_n     => bus_rw_n,
       bus_sel      => bus_sel,
+      ppu_mem_addr => ppu_mem_addr,
+      ppu_mem_data => ppu_mem_data,
       red          => red,
       green        => green,
       blue         => blue,

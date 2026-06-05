@@ -11,6 +11,8 @@ entity ppu_vga is
     bus_data_out : out std_logic_vector(7 downto 0);
     bus_rw_n     : in std_logic;
     bus_sel      : in std_logic;
+    ppu_mem_addr : out std_logic_vector(15 downto 0);
+    ppu_mem_data : in std_logic_vector(7 downto 0);
     hsync        : out std_logic;
     vsync        : out std_logic;
     red          : out std_logic_vector(3 downto 0);
@@ -43,29 +45,6 @@ architecture rtl of ppu_vga is
   signal line_buffer_a_write_enable : std_logic;
   signal line_buffer_b_write_enable : std_logic;
   signal line_buffer_reset_write_index : std_logic;
-
-  -- Helper function generate 12-bit RGB colour data based on
-  -- the logical x and y coordinates for a pixel.
-  --
-  -- Intensity of each colour channel is mod 16, so this creates
-  -- a repeating pattern of 16x16 tiles
-  --
-  function line_pixel(
-    h_logical : integer;
-    v_logical : integer
-  ) return std_logic_vector is
-    variable pixel_12  : std_logic_vector(11 downto 0);
-  begin
-    if h_logical < 320 and v_logical < 240 then
-      pixel_12 := std_logic_vector(to_unsigned(h_logical mod 16, 4)) &
-                  std_logic_vector(to_unsigned(v_logical mod 16, 4)) &
-                  std_logic_vector(to_unsigned((h_logical + v_logical) mod 16, 4));
-    else
-      pixel_12 := (others => '0');
-    end if;
-
-    return pixel_12;
-  end function;
 begin
   bus_data_out <= (others => '0');
 
@@ -77,6 +56,18 @@ begin
 
   -- start writing from left again, once we reach right edge
   line_buffer_reset_write_index <= '1' when hcounter = ht_total - 1 else '0';
+
+  u_tile_renderer: entity work.ppu_tile_renderer
+    port map(
+      clk                        => clk,
+      hcounter                   => hcounter,
+      vcounter                   => vcounter,
+      ppu_mem_addr               => ppu_mem_addr,
+      ppu_mem_data               => ppu_mem_data,
+      line_buffer_write_pixel    => line_buffer_write_pixel,
+      line_buffer_a_write_enable => line_buffer_a_write_enable,
+      line_buffer_b_write_enable => line_buffer_b_write_enable
+    );
 
   u_line_buffer_a: entity work.ppu_line_buffer
     port map(
@@ -110,40 +101,6 @@ begin
         end if;
       else
         hcounter <= hcounter + 1;
-      end if;
-    end if;
-  end process;
-
-  -- Determine the next pixel to write into one of the line
-  -- buffers, and which line buffer to write into, based on
-  -- the current horizontal and vertical counters
-  --
-  -- Handles scaling up to 640x480 output
-  --
-  do_line_buffer_write: process(hcounter, vcounter)
-    variable h_logical     : integer;
-    variable next_v_logical : integer;
-  begin
-    line_buffer_a_write_enable <= '0';
-    line_buffer_b_write_enable <= '0';
-    line_buffer_write_pixel <= (others => '0');
-
-    if hcounter < ht_vis and vcounter < vt_vis then
-      -- every second pixel
-      if hcounter(0) = '0' then
-        h_logical := to_integer(unsigned(hcounter(9 downto 1)));
-        next_v_logical := to_integer(unsigned(vcounter(9 downto 1))) + 1;
-
-        -- next pixel to write
-        line_buffer_write_pixel <= line_pixel(h_logical, next_v_logical);
-
-        -- choose line buffer to write into, alternating two vertical
-        -- lines at a time
-        if vcounter(1) = '0' then
-          line_buffer_b_write_enable <= '1';
-        else
-          line_buffer_a_write_enable <= '1';
-        end if;
       end if;
     end if;
   end process;
