@@ -14,7 +14,7 @@ namespace {
     constexpr uint16_t kIrqVector = 0xFFFE;
 }
 
-class CpuTest : public ::testing::Test
+class CpuTest : public testing::Test
 {
 protected:
     struct CpuState

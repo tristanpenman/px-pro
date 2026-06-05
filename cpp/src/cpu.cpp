@@ -511,15 +511,15 @@ uint8_t CPU::IZY()
 uint8_t CPU::ADC()
 {
     const uint8_t fetched = fetch();
-    const uint16_t temp = static_cast<uint16_t>(m_a) + fetched + (m_status & kCarry ? 1 : 0);
+    const uint16_t temp = static_cast<uint16_t>(a_) + fetched + (status_ & kCarry ? 1 : 0);
     const uint8_t result = temp & 0x00FF;
 
     setStatusFlag(kCarry, temp > 0x00FF);
     setStatusFlag(kZero, result == 0x00);
-    setStatusFlag(kOverflow, (~(m_a ^ fetched) & (m_a ^ result) & 0x80) != 0);
+    setStatusFlag(kOverflow, (~(a_ ^ fetched) & (a_ ^ result) & 0x80) != 0);
     setStatusFlag(kNegative, result & 0x80);
 
-    m_a = result;
+    a_ = result;
 
     return 1;
 }

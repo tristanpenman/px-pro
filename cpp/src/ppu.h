@@ -32,7 +32,7 @@ public:
     static constexpr uint32_t kTilemapBase = kPaletteBase + kPaletteLen;
     static constexpr uint32_t kTilemapLen = kTilemapWidth * kTilemapHeight;
     static constexpr uint32_t kTileData = kTilemapBase + kTilemapLen;
-    static constexpr uint32_t kTileDataLen = kTileSide * kTileSide * 256;
+    static constexpr uint32_t kTileDataLen = kTileSide * kTileSide * 128;
 
     static constexpr uint32_t kGraphicsBase = 0x4000;
     static constexpr uint32_t kGraphicsEnd = kGraphicsBase + kTileData + kTileDataLen;
