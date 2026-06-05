@@ -42,6 +42,10 @@ public:
     static constexpr uint32_t kRegisterBase = 0x2000;
     static constexpr uint32_t kRegisterSize = 0x1000;
     static constexpr uint32_t kRegisterEnd = kRegisterBase + kRegisterSize;
+    static constexpr uint32_t kScrollXRegister = kRegisterBase;
+    static constexpr uint32_t kScrollYRegister = kRegisterBase + 1;
+    static constexpr uint32_t kMaxScrollX = kTilemapWidth * kTileSide - kFramebufferWidth;
+    static constexpr uint32_t kMaxScrollY = kTilemapHeight * kTileSide - kFramebufferHeight;
 
     PPU();
 

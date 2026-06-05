@@ -1,5 +1,6 @@
 #include "ppu.h"
 
+#include <algorithm>
 #include <array>
 
 PPU::PPU() = default;
@@ -32,16 +33,22 @@ void PPU::write(const uint32_t addr, const uint8_t value)
 std::array<uint8_t, PPU::kFramebufferWidth * PPU::kFramebufferHeight * 3> PPU::rgbBuffer() const
 {
     std::array<uint8_t, kFramebufferWidth * kFramebufferHeight * 3> buffer = {};
+    const uint32_t scrollX = std::min<uint32_t>(registers_[kScrollXRegister - kRegisterBase], kMaxScrollX);
+    const uint32_t scrollY = std::min<uint32_t>(registers_[kScrollYRegister - kRegisterBase], kMaxScrollY);
 
     for (uint32_t screenY = 0; screenY < kFramebufferHeight; ++screenY) {
+        const uint32_t sourceY = screenY + scrollY;
+
         // find y tile location
-        const uint32_t tileIndexY = screenY / 8;
-        const uint32_t tilePxY = screenY % 8;
+        const uint32_t tileIndexY = sourceY / 8;
+        const uint32_t tilePxY = sourceY % 8;
 
         for (uint32_t screenX = 0; screenX < kFramebufferWidth; ++screenX) {
+            const uint32_t sourceX = screenX + scrollX;
+
             // find x tile location
-            const uint32_t tileIndexX = screenX / 8;
-            const uint32_t tilePxX = screenX % 8;
+            const uint32_t tileIndexX = sourceX / 8;
+            const uint32_t tilePxX = sourceX % 8;
 
             // tile entry
             const auto tileIndex = data_[kTilemapBase + tileIndexY * kTilemapWidth + tileIndexX];

@@ -117,6 +117,7 @@ add_executable(test-suite
     ${SRC_DIR}/cpu.cpp
     ${SRC_DIR}/ppu.cpp
     ${TEST_DIR}/cpu_test.cpp
+    ${TEST_DIR}/ppu_test.cpp
 )
 
 target_include_directories(test-suite PRIVATE
