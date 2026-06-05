@@ -105,11 +105,17 @@ public:
     struct AddressingMode
     {
         constexpr AddressingMode() = default;
-        [[nodiscard]] constexpr Microcode invoke() const { return m_method; }
+
+        [[nodiscard]] constexpr Microcode invoke() const
+        {
+            return method_;
+        }
 
     private:
-        explicit constexpr AddressingMode(const Microcode method) : m_method(method) {}
-        Microcode m_method{};
+        explicit constexpr AddressingMode(const Microcode method)
+          : method_(method) {}
+
+        Microcode method_{};
 
         friend class CPU;
     };
@@ -117,11 +123,16 @@ public:
     struct Operation
     {
         constexpr Operation() = default;
-        [[nodiscard]] constexpr Microcode invoke() const { return m_method; }
+        [[nodiscard]] constexpr Microcode invoke() const
+        {
+            return method_;
+        }
 
     private:
-        explicit constexpr Operation(const Microcode method) : m_method(method) {}
-        Microcode m_method{};
+        explicit constexpr Operation(const Microcode method)
+          : method_(method) {}
+
+        Microcode method_{};
 
         friend class CPU;
     };
