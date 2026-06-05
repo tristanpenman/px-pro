@@ -101,3 +101,34 @@ Note that `debug_ctrl` is command-based, not a general full-byte echo interface.
 * `m XXXX` - read memory byte at hexadecimal address `XXXX` and print as two hex digits
 
 More will be added in time.
+
+## Troubleshooting
+
+### No Device
+
+If you experience this With `papilio-prog` (via the `flash.sh` script):
+
+```
+Could not access USB device 0403:6010. If this is linux then make sure you can access the device or use sudo.
+```
+
+OR with `xc3sprog`:
+
+```
+Could not open FTDI device (using libftdi): device not found
+Unable to access FTDI device with either libftdi or FTD2XX
+```
+
+Then you may need to add a udev rule to automatically assigns the FTDI driver to the Papilio Pro's specific hardware IDs. Add the following to `/etc/udev/rules.d/99-papilio.rules`:
+
+```
+SUBSYSTEM=="usb", ATTRS{idVendor}=="0403", ATTRS{idProduct}=="a5f8", MODE="0666", RUN+="/sbin/modprobe ftdi_sio"
+```
+
+After saving the file, reload udev:
+
+```bash
+sudo udevadm control --reload-rules
+```
+
+Now disconnect and reconnect the device.
