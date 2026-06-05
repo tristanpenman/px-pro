@@ -23,9 +23,9 @@ Match the C++ model:
 
 - $2000: scroll X, 8-bit
 - $2001: scroll Y, 8-bit
-- $4000..$400F: palette bytes
-- $4010..$480F: tilemap, 64 x 32
-- $4810..: tile data, 256 x 8 x 8
+- $4000..$4017: palette bytes
+- $4018..$4817: tilemap, 64 x 32
+- $4818..: tile data, 128 x 8 x 8
 
 For RTL, store palette/tilemap/tile data inside ppu_core initially as inferred RAM arrays.
 

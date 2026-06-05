@@ -28,7 +28,7 @@ public:
     // memory locations
 
     static constexpr uint32_t kPaletteBase = 0;
-    static constexpr uint32_t kPaletteLen = kBitsPerPixel / 8 * kColoursPerPalette;
+    static constexpr uint32_t kPaletteLen = kBitsPerPixel * kColoursPerPalette / 8;
     static constexpr uint32_t kTilemapBase = kPaletteBase + kPaletteLen;
     static constexpr uint32_t kTilemapLen = kTilemapWidth * kTilemapHeight;
     static constexpr uint32_t kTileData = kTilemapBase + kTilemapLen;
