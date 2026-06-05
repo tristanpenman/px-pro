@@ -8,7 +8,8 @@
 ;
 ; Two 8x8 tiles are defined - one solid blue, one solid yellow - and the
 ; tilemap alternates between them so the screen shows a blue/yellow
-; checkerboard.
+; checkerboard. The main loop scrolls the visible 40x28-tile screen slowly
+; across the larger 64x32 tilemap.
 ;
 ; This ROM avoids every instruction listed in notes/instructions.md, since
 ; those opcodes are not yet implemented in the emulator. In particular:
@@ -30,6 +31,8 @@
 ; $4000..$400F : palette - 16 colours packed at 12 bits each
 ; $4010..$480F : tilemap - 64 x 32 tile ids (visible area is 40 x 28)
 ; $4810..      : tile data - 256 tiles of 8x8 palette indices (64 bytes each)
+; $2000        : X scroll register, 0..192 pixels
+; $2001        : Y scroll register, 0..32 pixels
 ;
 ; Packed palette notes (matching the PPU unpack maths):
 ;   colour 1 (blue)   -> reads palette bytes $4001/$4002
@@ -41,6 +44,8 @@
 PAL_BASE      = $4000
 TILEMAP_BASE  = $4010
 TILEDATA_BASE = $4810           ; tile id 0 lives here; tile id 1 at +$40
+SCROLL_X_REG  = $2000
+SCROLL_Y_REG  = $2001
 
 TILEMAP_COLS  = 64              ; full tilemap stride
 TILEMAP_ROWS  = 32
@@ -51,6 +56,8 @@ PAL_YELLOW    = $02             ; palette index drawn by the yellow tile
 
 TILE_BLUE     = $00             ; tile id 0
 TILE_YELLOW   = $01             ; tile id 1
+SCROLL_X_MAX  = 192
+SCROLL_Y_MAX  = 32
 
 ; ---------------------------------------------------------------------------
 ; RAM / zero-page usage
@@ -68,13 +75,14 @@ PTR_HI   = $01
 ROW_VAL  = $02                  ; tile id at the start of the current row
 CUR_VAL  = $03                  ; tile id being written this column
 ROW_CNT  = $04                  ; remaining tilemap rows
-TMP      = $05                  ; scratch byte for swapping palette entries
-DELAY_CNT = $06                 ; outer delay-loop counter
+SCROLL_X = $05                  ; current X scroll in pixels
+SCROLL_Y = $06                  ; current Y scroll in pixels
+DELAY_CNT = $07                 ; outer delay-loop counter
 
-; Approximate cycle budget between palette swaps. The inner delay loop below
-; runs ~1280 cycles (256 iterations of DEX/BNE), so eight passes is roughly
-; 100000 CPU cycles - "approximately once per 100000 cycles".
-DELAY_OUTER = 80
+; Approximate cycle budget between scroll register updates. The inner delay
+; loop below runs ~1280 cycles (256 iterations of DEX/BNE), so eight passes is
+; roughly 10000 CPU cycles.
+DELAY_OUTER = 8
 
 STATE_BOOTING = $00
 STATE_OK      = $01
@@ -117,12 +125,14 @@ graphics_init:
         jsr init_palette
         jsr init_tiles
         jsr init_tilemap
+        jsr init_scroll
 
         lda #STATE_OK
         sta BOOT_STATE       ; Signal successful completion of init.
 
-; Main loop: wait ~10000 cycles, then swap the blue and yellow palette
-; entries so the checkerboard flips its colours roughly once per 10000 cycles.
+; Main loop: wait ~10000 cycles, then move the visible origin one pixel right
+; and one pixel down through the scroll registers. Positive scroll values make
+; the tilemap move left/up on screen.
 idle:
         lda #DELAY_OUTER
         sta DELAY_CNT
@@ -136,7 +146,7 @@ delay_inner:
         dec DELAY_CNT
         bne delay_outer
 
-        jsr swap_colours
+        jsr step_scroll
         jmp idle
 
 ; ---------------------------------------------------------------------------
@@ -244,26 +254,41 @@ tm_col_loop:
         rts
 
 ; ---------------------------------------------------------------------------
-; swap_colours: exchange the blue and yellow palette entries in place.
-;   colour 1 (blue)   lives in palette bytes $4001/$4002
-;   colour 2 (yellow) lives in palette bytes $4003/$4004
-; Swapping both byte pairs makes the blue tiles render yellow and vice versa.
-; TXA is unsupported, so a zero-page scratch byte is used for each exchange.
+; init_scroll: reset scroll state and PPU scroll registers.
 ; ---------------------------------------------------------------------------
-swap_colours:
-        lda PAL_BASE + 1     ; swap $4001 <-> $4003
-        sta TMP
-        lda PAL_BASE + 3
-        sta PAL_BASE + 1
-        lda TMP
-        sta PAL_BASE + 3
+init_scroll:
+        lda #$00
+        sta SCROLL_X
+        sta SCROLL_Y
+        sta SCROLL_X_REG
+        sta SCROLL_Y_REG
+        rts
 
-        lda PAL_BASE + 2     ; swap $4002 <-> $4004
-        sta TMP
-        lda PAL_BASE + 4
-        sta PAL_BASE + 2
-        lda TMP
-        sta PAL_BASE + 4
+; ---------------------------------------------------------------------------
+; step_scroll: advance both scroll registers by one pixel. The screen can move
+; across the 64x32 tilemap by 192 pixels horizontally and 32 pixels vertically,
+; so wrap at the first value past each maximum.
+; ---------------------------------------------------------------------------
+step_scroll:
+        inc SCROLL_X
+        lda SCROLL_X
+        cmp #SCROLL_X_MAX + 1
+        bne :+
+        lda #$00
+        sta SCROLL_X
+:
+        lda SCROLL_X
+        sta SCROLL_X_REG
+
+        inc SCROLL_Y
+        lda SCROLL_Y
+        cmp #SCROLL_Y_MAX + 1
+        bne :+
+        lda #$00
+        sta SCROLL_Y
+:
+        lda SCROLL_Y
+        sta SCROLL_Y_REG
         rts
 
 ; ---------------------------------------------------------------------------
