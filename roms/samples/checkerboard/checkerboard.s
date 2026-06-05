@@ -68,6 +68,13 @@ PTR_HI   = $01
 ROW_VAL  = $02                  ; tile id at the start of the current row
 CUR_VAL  = $03                  ; tile id being written this column
 ROW_CNT  = $04                  ; remaining tilemap rows
+TMP      = $05                  ; scratch byte for swapping palette entries
+DELAY_CNT = $06                 ; outer delay-loop counter
+
+; Approximate cycle budget between palette swaps. The inner delay loop below
+; runs ~1280 cycles (256 iterations of DEX/BNE), so eight passes is roughly
+; 100000 CPU cycles - "approximately once per 100000 cycles".
+DELAY_OUTER = 80
 
 STATE_BOOTING = $00
 STATE_OK      = $01
@@ -114,8 +121,23 @@ graphics_init:
         lda #STATE_OK
         sta BOOT_STATE       ; Signal successful completion of init.
 
+; Main loop: wait ~10000 cycles, then swap the blue and yellow palette
+; entries so the checkerboard flips its colours roughly once per 10000 cycles.
 idle:
-        jmp idle             ; Spin so the screen can be inspected.
+        lda #DELAY_OUTER
+        sta DELAY_CNT
+
+delay_outer:
+        ldx #$00             ; 256 inner iterations (X wraps 0->FF->..->1->0).
+delay_inner:
+        dex
+        bne delay_inner
+
+        dec DELAY_CNT
+        bne delay_outer
+
+        jsr swap_colours
+        jmp idle
 
 ; ---------------------------------------------------------------------------
 ; init_palette: write the two colours we use.
@@ -219,6 +241,29 @@ tm_col_loop:
 
         dec ROW_CNT
         bne tm_row_loop
+        rts
+
+; ---------------------------------------------------------------------------
+; swap_colours: exchange the blue and yellow palette entries in place.
+;   colour 1 (blue)   lives in palette bytes $4001/$4002
+;   colour 2 (yellow) lives in palette bytes $4003/$4004
+; Swapping both byte pairs makes the blue tiles render yellow and vice versa.
+; TXA is unsupported, so a zero-page scratch byte is used for each exchange.
+; ---------------------------------------------------------------------------
+swap_colours:
+        lda PAL_BASE + 1     ; swap $4001 <-> $4003
+        sta TMP
+        lda PAL_BASE + 3
+        sta PAL_BASE + 1
+        lda TMP
+        sta PAL_BASE + 3
+
+        lda PAL_BASE + 2     ; swap $4002 <-> $4004
+        sta TMP
+        lda PAL_BASE + 4
+        sta PAL_BASE + 2
+        lda TMP
+        sta PAL_BASE + 4
         rts
 
 ; ---------------------------------------------------------------------------
