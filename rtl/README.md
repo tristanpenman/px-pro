@@ -14,7 +14,33 @@ Start with a simple VGA output module that I wrote for an earlier project.
 
 Contains top-level RTL files and constraints for Papilio Pro.
 
+## Building
+
+The FPGA bitstream (`rtl/px_pro.bit`) is generated from the Xilinx ISE project
+in `rtl/project/px_pro.xise`. Rather than requiring a local ISE 14.7 install,
+synthesis runs inside a self-contained Docker container.
+
+From the repository root, run:
+
+```bash
+./scripts/rtl.sh
+```
+
+This builds the ISE 14.7 Docker image (once) and then runs the full
+implementation flow (synthesize, translate, map, place & route, generate
+programming file) to produce `rtl/px_pro.bit`.
+
+One-time setup is required before the first run:
+
+- Download `Xilinx_ISE_DS_Lin_14.7_1015_1.tar` from the AMD website and place it
+  in `scripts/docker/`.
+- Place a valid Xilinx WebPACK licence (`Xilinx.lic`) in the repository root.
+
+See [`scripts/docker/README.md`](../scripts/docker/README.md) for details.
+
 ## Flashing
+
+Once you have a bitstream, flash it with [`scripts/flash.sh`](../scripts/flash.sh).
 
 ### Papilio Loader
 
@@ -106,7 +132,7 @@ More will be added in time.
 
 ### No Device
 
-If you experience this With `papilio-prog` (via the `flash.sh` script):
+If you experience this With `papilio-prog` (via the `scripts/flash.sh` script):
 
 ```
 Could not access USB device 0403:6010. If this is linux then make sure you can access the device or use sudo.

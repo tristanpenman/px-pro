@@ -108,3 +108,9 @@ cmake-build-*
 
 # ImGUI
 imgui.ini
+
+# Xilinx ISE Docker build environment (see scripts/rtl.sh)
+# The ISE installer tarball is large and the licence is private; provide them
+# locally rather than committing them.
+scripts/docker/Xilinx_ISE_DS_Lin_14.7_*.tar
+Xilinx.lic
