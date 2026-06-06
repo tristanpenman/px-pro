@@ -1,4 +1,5 @@
 # ISE intermediate build files
+*.bak
 *.bgn
 *.bit
 *.bld
