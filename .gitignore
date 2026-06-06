@@ -103,7 +103,7 @@ a.out
 
 # CMake
 build
-build-*
+build-*/
 cmake-build-*
 
 # ImGUI
