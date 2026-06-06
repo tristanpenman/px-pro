@@ -18,6 +18,7 @@ end ppu_tile_renderer;
 architecture rtl of ppu_tile_renderer is
   constant ht_vis : integer := 640;
   constant vt_vis : integer := 480;
+  constant vt_total : integer := 525;
 
   function line_pixel(
     h_logical : integer;
@@ -41,21 +42,33 @@ begin
 
   do_line_buffer_write: process(hcounter, vcounter, ppu_mem_data)
     variable h_logical      : integer;
-    variable next_v_logical : integer;
+    variable current_v_logical : integer;
+    variable target_v_logical : integer;
+    variable is_prerender_line : boolean;
   begin
     line_buffer_a_write_enable <= '0';
     line_buffer_b_write_enable <= '0';
     line_buffer_write_pixel <= (others => '0');
 
+    is_prerender_line := unsigned(vcounter) = to_unsigned(vt_total - 1, vcounter'length);
+
     if unsigned(hcounter) < to_unsigned(ht_vis, hcounter'length) and
-       unsigned(vcounter) < to_unsigned(vt_vis, vcounter'length) then
+       (unsigned(vcounter) < to_unsigned(vt_vis, vcounter'length) or is_prerender_line) then
       if hcounter(0) = '0' then
         h_logical := to_integer(unsigned(hcounter(9 downto 1)));
-        next_v_logical := to_integer(unsigned(vcounter(9 downto 1))) + 1;
 
-        line_buffer_write_pixel <= line_pixel(h_logical, next_v_logical);
+        if is_prerender_line then
+          target_v_logical := 0;
+        else
+          current_v_logical := to_integer(unsigned(vcounter(9 downto 1)));
+          target_v_logical := current_v_logical + 1;
+        end if;
 
-        if vcounter(1) = '0' then
+        line_buffer_write_pixel <= line_pixel(h_logical, target_v_logical);
+
+        if is_prerender_line then
+          line_buffer_a_write_enable <= '1';
+        elsif vcounter(1) = '0' then
           line_buffer_b_write_enable <= '1';
         else
           line_buffer_a_write_enable <= '1';

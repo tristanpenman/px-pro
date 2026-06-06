@@ -17,9 +17,6 @@ entity ppu_vga is
 end ppu_vga;
 
 architecture rtl of ppu_vga is
-  signal hcounter_s : unsigned(9 downto 0) := (others => '0');
-  signal vcounter_s : unsigned(9 downto 0) := (others => '0');
-
   constant ht_vis  : integer := 640;
   constant ht_fp   : integer := 16;
   constant ht_sync : integer := 96;
@@ -31,6 +28,9 @@ architecture rtl of ppu_vga is
   constant vt_sync : integer := 2;
   constant vt_bp   : integer := 33;
   constant vt_total : integer := vt_vis + vt_fp + vt_sync + vt_bp;
+
+  signal hcounter_s : unsigned(9 downto 0) := (others => '0');
+  signal vcounter_s : unsigned(9 downto 0) := to_unsigned(vt_total - 1, 10);
 begin
   hcounter <= std_logic_vector(hcounter_s);
   vcounter <= std_logic_vector(vcounter_s);
