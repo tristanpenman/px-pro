@@ -25,6 +25,7 @@ end sys_bus;
 architecture rtl of sys_bus is
   -- Memory map
   -- 0x0000 - 0x07FF : 2KB RAM
+  -- 0x2000 - 0x20FF : PPU registers
   -- 0x4000 - 0x5FFF : PPU aperture / partial framebuffer (8KB)
   -- 0x8000 - 0xFFFF : ROM (BIOS, COE-initialized)
   component ram_2k
@@ -65,7 +66,8 @@ begin
   mux_rw_n <= '1' when (dbg_cpu_halted = '1') else rw_n;
 
   ram_sel <= '1' when mux_addr(15 downto 11) = "00000" else '0'; -- 0x0000-0x07FF
-  ppu_sel_s <= '1' when mux_addr(15 downto 13) = "010" else '0'; -- 0x4000-0x5FFF
+  ppu_sel_s <= '1' when mux_addr(15 downto 8) = x"20" or
+                        mux_addr(15 downto 13) = "010" else '0'; -- 0x2000-0x20FF, 0x4000-0x5FFF
   rom_sel <= '1' when mux_addr(15) = '1' else '0';                -- 0x8000-0xFFFF
 
   ppu_addr <= mux_addr;

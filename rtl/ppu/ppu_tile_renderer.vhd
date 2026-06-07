@@ -7,6 +7,8 @@ entity ppu_tile_renderer is
     clk                        : in std_logic;
     hcounter                   : in std_logic_vector(9 downto 0);
     vcounter                   : in std_logic_vector(9 downto 0);
+    scroll_x                   : in std_logic_vector(7 downto 0);
+    scroll_y                   : in std_logic_vector(7 downto 0);
     ppu_mem_addr               : out std_logic_vector(15 downto 0);
     ppu_mem_data               : in std_logic_vector(7 downto 0);
     line_buffer_write_pixel    : out std_logic_vector(11 downto 0);
@@ -19,6 +21,23 @@ architecture rtl of ppu_tile_renderer is
   constant ht_vis : integer := 640;
   constant vt_vis : integer := 480;
   constant vt_total : integer := 525;
+  constant max_scroll_x : integer := 192;
+  constant max_scroll_y : integer := 32;
+
+  function clamp_scroll(
+    scroll_value : std_logic_vector(7 downto 0);
+    scroll_max : integer
+  ) return integer is
+    variable scroll_integer : integer;
+  begin
+    scroll_integer := to_integer(unsigned(scroll_value));
+
+    if scroll_integer > scroll_max then
+      return scroll_max;
+    end if;
+
+    return scroll_integer;
+  end function;
 
   function line_pixel(
     h_logical : integer;
@@ -40,8 +59,8 @@ begin
   -- Reserved for the tilemap/tile-data/palette fetch pipeline.
   ppu_mem_addr <= (others => '0');
 
-  do_line_buffer_write: process(hcounter, vcounter, ppu_mem_data)
-    variable h_logical      : integer;
+  do_line_buffer_write: process(hcounter, vcounter, scroll_x, scroll_y, ppu_mem_data)
+    variable h_logical         : integer;
     variable current_v_logical : integer;
     variable target_v_logical : integer;
     variable is_prerender_line : boolean;
@@ -55,7 +74,8 @@ begin
     if unsigned(hcounter) < to_unsigned(ht_vis, hcounter'length) and
        (unsigned(vcounter) < to_unsigned(vt_vis, vcounter'length) or is_prerender_line) then
       if hcounter(0) = '0' then
-        h_logical := to_integer(unsigned(hcounter(9 downto 1)));
+        h_logical := to_integer(unsigned(hcounter(9 downto 1))) +
+                     clamp_scroll(scroll_x, max_scroll_x);
 
         if is_prerender_line then
           target_v_logical := 0;
@@ -64,6 +84,7 @@ begin
           target_v_logical := current_v_logical + 1;
         end if;
 
+        target_v_logical := target_v_logical + clamp_scroll(scroll_y, max_scroll_y);
         line_buffer_write_pixel <= line_pixel(h_logical, target_v_logical);
 
         if is_prerender_line then

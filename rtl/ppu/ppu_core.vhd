@@ -36,9 +36,38 @@ architecture rtl of ppu_core is
   signal line_buffer_a_write_enable : std_logic;
   signal line_buffer_b_write_enable : std_logic;
   signal line_buffer_reset_write_index : std_logic;
+  signal scroll_x : std_logic_vector(7 downto 0) := (others => '0');
+  signal scroll_y : std_logic_vector(7 downto 0) := (others => '0');
 begin
-  bus_data_out <= (others => '0');
   ppu_mem_data <= (others => '0');
+
+  do_bus_read: process(bus_addr, scroll_x, scroll_y)
+  begin
+    case bus_addr is
+      when x"2000" =>
+        bus_data_out <= scroll_x;
+      when x"2001" =>
+        bus_data_out <= scroll_y;
+      when others =>
+        bus_data_out <= (others => '0');
+    end case;
+  end process;
+
+  do_bus_write: process(clk)
+  begin
+    if rising_edge(clk) then
+      if bus_sel = '1' and bus_rw_n = '0' then
+        case bus_addr is
+          when x"2000" =>
+            scroll_x <= bus_data_in;
+          when x"2001" =>
+            scroll_y <= bus_data_in;
+          when others =>
+            null;
+        end case;
+      end if;
+    end if;
+  end process;
 
   -- Read every second pixel.
   line_buffer_read_index <= hcounter(9 downto 1)
@@ -58,6 +87,8 @@ begin
       clk                        => clk,
       hcounter                   => hcounter,
       vcounter                   => vcounter,
+      scroll_x                   => scroll_x,
+      scroll_y                   => scroll_y,
       ppu_mem_addr               => ppu_mem_addr,
       ppu_mem_data               => ppu_mem_data,
       line_buffer_write_pixel    => line_buffer_write_pixel,
