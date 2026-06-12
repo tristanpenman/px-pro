@@ -1,5 +1,6 @@
 #include <cstdio>
 #include <cstdint>
+#include <cstdlib>
 #include <exception>
 #include <string>
 
@@ -403,6 +404,11 @@ void generateFramebufferWindow()
 int mainWindow()
 {
     glfwSetErrorCallback(glfwErrorCallback);
+#if defined(__linux__)
+    if (std::getenv("DISPLAY") != nullptr) {
+        glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11);
+    }
+#endif
     if (!glfwInit()) {
         return 1;
     }
