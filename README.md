@@ -55,7 +55,30 @@ The [cpp](cpp) directory contains source code for a PX Pro emulator.
 
 ### Dependencies
 
-The emulator depends on [Dear ImGui](https://github.com/ocornut/imgui) and [GLFW](https://www.glfw.org/). These should be automatically fetched by CMake, when you follow the instructions below.
+The emulator depends on [Dear ImGui](https://github.com/ocornut/imgui), [GLFW](https://www.glfw.org/), [GoogleTest](https://github.com/google/googletest), and [Native File Dialog Extended](https://github.com/btzy/nativefiledialog-extended). These should be automatically fetched by CMake, when you follow the instructions below.
+
+Some platform libraries still need to be installed through your system package manager.
+
+On Ubuntu/Debian, install the required build tools, OpenGL, X11, and GTK dependencies with:
+
+```bash
+sudo apt update
+sudo apt install build-essential pkg-config libgl1-mesa-dev libglx-dev libopengl-dev xorg-dev libgtk-3-dev
+```
+
+### Wayland
+
+To enable Wayland support on Ubuntu/Debian, install:
+
+```bash
+sudo apt install wayland-protocols libwayland-dev libxkbcommon-dev
+```
+
+If CMake has already cached a failed dependency check, remove the build directory and configure again.
+
+### WSL
+
+For WSL-specific GUI setup notes, see [WSL.md](WSL.md).
 
 ### CMake
 
