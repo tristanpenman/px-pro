@@ -96,12 +96,11 @@ target_include_directories(imgui PUBLIC
 
 set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
-set(NFD_PORTAL ON CACHE BOOL "" FORCE)
 
 FetchContent_Declare(
     nfd
     GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
-    GIT_TAG v1.2.1
+    GIT_TAG v1.3.0
 )
 FetchContent_MakeAvailable(nfd)
 
