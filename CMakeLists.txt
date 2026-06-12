@@ -43,6 +43,14 @@ FetchContent_MakeAvailable(googletest)
 # GLFW
 # -----------------------------------------------------------------------------
 
+if(UNIX AND NOT APPLE)
+    find_program(WAYLAND_SCANNER_EXECUTABLE wayland-scanner)
+    if(NOT WAYLAND_SCANNER_EXECUTABLE)
+        message(STATUS "wayland-scanner not found; disabling GLFW Wayland support")
+        set(GLFW_BUILD_WAYLAND OFF CACHE BOOL "Build GLFW Wayland support" FORCE)
+    endif()
+endif()
+
 FetchContent_Declare(
     glfw
     GIT_REPOSITORY https://github.com/glfw/glfw.git
@@ -83,6 +91,21 @@ target_include_directories(imgui PUBLIC
 )
 
 # -----------------------------------------------------------------------------
+# Native File Dialog
+# -----------------------------------------------------------------------------
+
+set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
+set(NFD_PORTAL ON CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+    nfd
+    GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
+    GIT_TAG v1.2.1
+)
+FetchContent_MakeAvailable(nfd)
+
+# -----------------------------------------------------------------------------
 # PX Pro
 # -----------------------------------------------------------------------------
 
@@ -101,6 +124,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE "GL_SILENCE_DEPRECATION")
 target_link_libraries(${PROJECT_NAME} PRIVATE
     imgui
     glfw
+    nfd
     OpenGL::GL
 )
 
