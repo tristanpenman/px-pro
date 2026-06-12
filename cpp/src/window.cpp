@@ -4,6 +4,7 @@
 #include <string>
 
 #include <GLFW/glfw3.h>
+#include <nfd.h>
 
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -26,6 +27,71 @@ constexpr const char* kMemoryWindowName = "Raw Memory";
 constexpr const char* kFramebufferWindowName = "Framebuffer";
 constexpr const char* kCpuWindowName = "CPU Status";
 
+int stepCount = 0;
+bool halted = false;
+bool running = false;
+bool fileDialogAvailable = false;
+std::string errorMessage;
+std::string statusMessage;
+
+void resetCpuState()
+{
+    cpu->reset();
+    running = false;
+    stepCount = 0;
+    halted = false;
+    errorMessage.clear();
+}
+
+void openRom()
+{
+    if (!fileDialogAvailable) {
+        statusMessage = "File chooser is not available";
+        return;
+    }
+
+    nfdu8char_t* path = nullptr;
+    nfdu8filteritem_t filters[] = { { "ROM files", "rom,bin" } };
+
+    nfdopendialogu8args_t args = {};
+    args.filterList = filters;
+    args.filterCount = 1;
+
+    const nfdresult_t result = NFD_OpenDialogU8_With(&path, &args);
+    if (result == NFD_CANCEL) {
+        return;
+    }
+
+    if (result != NFD_OKAY) {
+        const char* error = NFD_GetError();
+        statusMessage = std::string("Failed to open file chooser: ") + (error ? error : "unknown error");
+        return;
+    }
+
+    const std::string romPath(path);
+    NFD_FreePathU8(path);
+
+    if (bus->load(romPath)) {
+        resetCpuState();
+        statusMessage = "Loaded ROM: " + romPath;
+    } else {
+        statusMessage = "Failed to load ROM: " + romPath;
+    }
+}
+
+void generateMainMenuBar()
+{
+    if (ImGui::BeginMainMenuBar()) {
+        if (ImGui::BeginMenu("File")) {
+            if (ImGui::MenuItem("Open ROM", nullptr, false, fileDialogAvailable)) {
+                openRom();
+            }
+            ImGui::EndMenu();
+        }
+        ImGui::EndMainMenuBar();
+    }
+}
+
 void generateDockLayout()
 {
     constexpr ImGuiWindowFlags hostWindowFlags =
@@ -38,8 +104,8 @@ void generateDockLayout()
         | ImGuiWindowFlags_NoNavFocus;
 
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(viewport->Pos);
-    ImGui::SetNextWindowSize(viewport->Size);
+    ImGui::SetNextWindowPos(viewport->WorkPos);
+    ImGui::SetNextWindowSize(viewport->WorkSize);
     ImGui::SetNextWindowViewport(viewport->ID);
 
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
@@ -57,7 +123,7 @@ void generateDockLayout()
 
         ImGui::DockBuilderRemoveNode(dockId);
         ImGui::DockBuilderAddNode(dockId, ImGuiDockNodeFlags_DockSpace);
-        ImGui::DockBuilderSetNodeSize(dockId, viewport->Size);
+        ImGui::DockBuilderSetNodeSize(dockId, viewport->WorkSize);
 
         // Right side gets fixed starting proportions
         ImGuiID leftNode = dockId;
@@ -98,11 +164,6 @@ static void glfwErrorCallback(const int error, const char* description)
 
 void generateCpuWindow()
 {
-    static int stepCount = 0;
-    static bool halted = false;
-    static bool running = false;
-    static std::string errorMessage;
-
     ImGui::Begin(kCpuWindowName);
 
     bool disabled = false;
@@ -153,11 +214,7 @@ void generateCpuWindow()
     ImGui::SameLine();
 
     if (ImGui::Button("Reset")) {
-        cpu->reset();
-        running = false;
-        stepCount = 0;
-        halted = false;
-        errorMessage.clear();
+        resetCpuState();
     }
 
     ImGui::Text("stepCount = %d", stepCount);
@@ -283,6 +340,10 @@ void generateStatusBar(const ImGuiIO& io)
 
     if (ImGui::BeginViewportSideBar("##MainStatusBar", viewport, ImGuiDir_Down, ImGui::GetFrameHeight() * 1.5f, kFlags)) {
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
+        if (!statusMessage.empty()) {
+            ImGui::SameLine();
+            ImGui::TextUnformatted(statusMessage.c_str());
+        }
         ImGui::End();
     }
 }
@@ -376,6 +437,13 @@ int mainWindow()
     ImGui_ImplGlfw_InitForOpenGL(window, true);
     ImGui_ImplOpenGL2_Init();
 
+    if (NFD_Init() == NFD_OKAY) {
+        fileDialogAvailable = true;
+    } else {
+        const char* error = NFD_GetError();
+        statusMessage = std::string("Failed to initialize file chooser: ") + (error ? error : "unknown error");
+    }
+
     // ---------------------------------------------------------
     // Main loop
     // ---------------------------------------------------------
@@ -389,6 +457,8 @@ int mainWindow()
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
 
+        generateMainMenuBar();
+        generateStatusBar(io);
         generateDockLayout();
         generateDisassemblyWindow();
         generateMemoryWindow(kMemoryWindowName, 0, 0x0800);
@@ -396,7 +466,6 @@ int mainWindow()
         generateMemoryWindow("FB", 0x4000, 0x1C200);
         generateFramebufferWindow();
         generateCpuWindow();
-        generateStatusBar(io);
 
         // Rendering
         ImGui::Render();
@@ -417,6 +486,9 @@ int mainWindow()
 
     ImGui_ImplOpenGL2_Shutdown();
     ImGui_ImplGlfw_Shutdown();
+    if (fileDialogAvailable) {
+        NFD_Quit();
+    }
     ImGui::DestroyContext();
 
     glfwDestroyWindow(window);
