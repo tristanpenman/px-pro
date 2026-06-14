@@ -33,17 +33,21 @@ begin
 
   u_t65: entity work.T65
     port map(
-      Mode   => mode_s,    -- set the kind of processor we want
-      clk    => clk,       -- wire up clock
-      enable => enable_s,  -- enable process
-      rdy    => rdy,       -- wait-state control for synchronous memory reads
-      res_n  => reset_n,   -- the _n suffix means active low (reset when 0)
-      A      => a_t65,     -- 24-bit address
-      DI     => data_in,   -- data input / split from bidirectional data bus
-      DO     => data_out,  -- data output
-      R_W_n  => rw_n,      -- whether to read or write from the bus
-      DEBUG  => dbg_t65,
-      REGS   => dbg_regs
+      Mode    => mode_s,    -- set the kind of processor we want
+      clk     => clk,       -- wire up clock
+      enable  => enable_s,  -- enable process
+      rdy     => rdy,       -- wait-state control for synchronous memory reads
+      res_n   => reset_n,   -- the _n suffix means active low (reset when 0)
+      Abort_n => '1',
+      IRQ_n   => '1',
+      NMI_n   => '1',
+      SO_n    => '1',
+      A       => a_t65,     -- 24-bit address
+      DI      => data_in,   -- data input / split from bidirectional data bus
+      DO      => data_out,  -- data output
+      R_W_n   => rw_n,      -- whether to read or write from the bus
+      DEBUG   => dbg_t65,
+      REGS    => dbg_regs
     );
 
   -- only 65C816 uses highest 8 bits, we just want 16 bits
