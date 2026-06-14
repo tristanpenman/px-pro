@@ -7,6 +7,7 @@ use work.hex_utils.all;
 entity debug_ctrl is
   port (
     clk            : in  std_logic;
+    cpu_reset_n    : in  std_logic;
     rx_data        : in  std_logic_vector(7 downto 0);
     rx_data_strobe : in  std_logic;
     tx_data        : out std_logic_vector(7 downto 0);
@@ -49,19 +50,21 @@ architecture rtl of debug_ctrl is
     CMD_TX_N0_ACCEPT
   );
 
-  signal run_s          : std_logic := '0'; -- start paused by default
-  signal boot_phase     : natural range 0 to 3 := 0;
-  signal boot_gap_count : natural range 0 to BOOT_GAP_CYCLES := 0;
-  signal mem_cmd_state  : mem_cmd_state_t := CMD_IDLE;
-  signal addr_accum     : std_logic_vector(15 downto 0) := (others => '0');
-  signal byte_latched   : std_logic_vector(7 downto 0) := (others => '0');
-  signal word_latched   : std_logic_vector(15 downto 0) := (others => '0');
-  signal mem_addr_s     : std_logic_vector(15 downto 0) := (others => '0');
+  signal run_s                : std_logic := '0'; -- start paused by default
+  signal boot_phase           : natural range 0 to 3 := 0;
+  signal boot_gap_count       : natural range 0 to BOOT_GAP_CYCLES := 0;
+  signal mem_cmd_state        : mem_cmd_state_t := CMD_IDLE;
+  signal addr_accum           : std_logic_vector(15 downto 0) := (others => '0');
+  signal byte_latched         : std_logic_vector(7 downto 0) := (others => '0');
+  signal word_latched         : std_logic_vector(15 downto 0) := (others => '0');
+  signal mem_addr_s           : std_logic_vector(15 downto 0) := (others => '0');
+  signal reset_n_d            : std_logic := '0';
+  signal reset_notice_pending : std_logic := '0';
 
 begin
-  dbg_cpu_run <= run_s;
+  dbg_cpu_run    <= run_s;
   dbg_cpu_halted <= not run_s;
-  dbg_mem_addr <= mem_addr_s;
+  dbg_mem_addr   <= mem_addr_s;
 
   process(clk)
   begin
@@ -69,6 +72,11 @@ begin
       tx_set <= '0';
       dbg_cpu_step <= '0';
       dbg_mem_rd <= '0';
+
+      if cpu_reset_n = '0' and reset_n_d = '1' then
+        reset_notice_pending <= '1';
+      end if;
+      reset_n_d <= cpu_reset_n;
 
       if boot_phase = 0 then
         if tx_ready = '1' then
@@ -88,6 +96,12 @@ begin
           tx_data <= x"58"; -- 'X'
           tx_set <= '1';
           boot_phase <= 3;
+        end if;
+      elsif reset_notice_pending = '1' and mem_cmd_state = CMD_IDLE then
+        if tx_ready = '1' then
+          tx_data <= x"21"; -- '!'
+          tx_set <= '1';
+          reset_notice_pending <= '0';
         end if;
       elsif mem_cmd_state = CMD_WAIT_DATA then
         dbg_mem_rd <= '1';

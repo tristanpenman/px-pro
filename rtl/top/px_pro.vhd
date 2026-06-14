@@ -199,7 +199,8 @@ begin
 
   u_debug_ctrl: entity work.debug_ctrl
     port map (
-      clk => clk_main,
+      clk         => clk_main,
+      cpu_reset_n => reset_n,
 
       -- cpu debug
       dbg_cpu_run    => dbg_cpu_run,
