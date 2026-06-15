@@ -9,6 +9,8 @@ entity ppu_tile_renderer is
     vcounter                   : in std_logic_vector(9 downto 0);
     scroll_x                   : in std_logic_vector(7 downto 0);
     scroll_y                   : in std_logic_vector(7 downto 0);
+    palette_colour_1           : in std_logic_vector(11 downto 0);
+    palette_colour_2           : in std_logic_vector(11 downto 0);
     ppu_mem_addr               : out std_logic_vector(15 downto 0);
     ppu_mem_data               : in std_logic_vector(7 downto 0);
     line_buffer_write_pixel    : out std_logic_vector(11 downto 0);
@@ -41,14 +43,23 @@ architecture rtl of ppu_tile_renderer is
 
   function line_pixel(
     h_logical : integer;
-    v_logical : integer
+    v_logical : integer;
+    palette_colour_1 : std_logic_vector(11 downto 0);
+    palette_colour_2 : std_logic_vector(11 downto 0)
   ) return std_logic_vector is
+    variable tile_x   : integer;
+    variable tile_y   : integer;
     variable pixel_12 : std_logic_vector(11 downto 0);
   begin
     if h_logical < 320 and v_logical < 240 then
-      pixel_12 := std_logic_vector(to_unsigned(h_logical mod 16, 4)) &
-                  std_logic_vector(to_unsigned(v_logical mod 16, 4)) &
-                  std_logic_vector(to_unsigned((h_logical + v_logical) mod 16, 4));
+      tile_x := h_logical / 8;
+      tile_y := v_logical / 8;
+
+      if (tile_x + tile_y) mod 2 = 0 then
+        pixel_12 := palette_colour_1;
+      else
+        pixel_12 := palette_colour_2;
+      end if;
     else
       pixel_12 := (others => '0');
     end if;
@@ -59,7 +70,15 @@ begin
   -- Reserved for the tilemap/tile-data/palette fetch pipeline.
   ppu_mem_addr <= (others => '0');
 
-  do_line_buffer_write: process(hcounter, vcounter, scroll_x, scroll_y, ppu_mem_data)
+  do_line_buffer_write: process(
+    hcounter,
+    vcounter,
+    scroll_x,
+    scroll_y,
+    palette_colour_1,
+    palette_colour_2,
+    ppu_mem_data
+  )
     variable h_logical         : integer;
     variable current_v_logical : integer;
     variable target_v_logical : integer;
@@ -85,7 +104,12 @@ begin
         end if;
 
         target_v_logical := target_v_logical + clamp_scroll(scroll_y, max_scroll_y);
-        line_buffer_write_pixel <= line_pixel(h_logical, target_v_logical);
+        line_buffer_write_pixel <= line_pixel(
+          h_logical,
+          target_v_logical,
+          palette_colour_1,
+          palette_colour_2
+        );
 
         if is_prerender_line then
           line_buffer_a_write_enable <= '1';

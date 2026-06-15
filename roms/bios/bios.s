@@ -18,9 +18,13 @@
 ;                 00 = reset started / init not complete
 ;                 01 = init complete (success)
 ;
+; $4000..$4002 : first two packed PPU palette entries
+;                 entry 0 = red, entry 1 = green
+;
 BANNER_DEST = $0300
 BANNER_LEN  = 32
 BOOT_STATE  = $02FF
+PAL_BASE    = $4000
 
 STATE_BOOTING = $00
 STATE_OK      = $01
@@ -61,6 +65,13 @@ copy_banner:
         bne copy_banner      ; Continue until terminator is hit.
 
 init_done:
+        lda #$00             ; Palette entry 0: red (RGB $F00).
+        sta PAL_BASE + 0
+        lda #$FF             ; Low nibble completes entry 0, high nibble starts entry 1.
+        sta PAL_BASE + 1
+        lda #$0F             ; Palette entry 1: green (RGB $0F0).
+        sta PAL_BASE + 2
+
         lda #STATE_OK
         sta BOOT_STATE       ; Signal successful completion of milestone-1 init.
 

@@ -4,17 +4,17 @@ use ieee.numeric_std.all;
 
 entity ppu_core is
   port (
-    clk        : in std_logic;
-    bus_addr   : in std_logic_vector(15 downto 0);
-    bus_data_in : in std_logic_vector(7 downto 0);
+    clk          : in std_logic;
+    bus_addr     : in std_logic_vector(15 downto 0);
+    bus_data_in  : in std_logic_vector(7 downto 0);
     bus_data_out : out std_logic_vector(7 downto 0);
-    bus_rw_n   : in std_logic;
-    bus_sel    : in std_logic;
-    hsync      : out std_logic;
-    vsync      : out std_logic;
-    red        : out std_logic_vector(3 downto 0);
-    green      : out std_logic_vector(3 downto 0);
-    blue       : out std_logic_vector(3 downto 0)
+    bus_rw_n     : in std_logic;
+    bus_sel      : in std_logic;
+    hsync        : out std_logic;
+    vsync        : out std_logic;
+    red          : out std_logic_vector(3 downto 0);
+    green        : out std_logic_vector(3 downto 0);
+    blue         : out std_logic_vector(3 downto 0)
   );
 end ppu_core;
 
@@ -22,49 +22,74 @@ architecture rtl of ppu_core is
   constant ht_vis   : integer := 640;
   constant ht_total : integer := 800;
 
+  constant palette_base : integer := 16#4000#;
+  constant palette_len  : integer := 24;
+
   signal hcounter : std_logic_vector(9 downto 0);
   signal vcounter : std_logic_vector(9 downto 0);
 
   signal ppu_mem_addr : std_logic_vector(15 downto 0);
   signal ppu_mem_data : std_logic_vector(7 downto 0);
 
-  signal line_buffer_read_index : std_logic_vector(8 downto 0);
-  signal line_buffer_write_pixel : std_logic_vector(11 downto 0);
-  signal line_buffer_a_pixel : std_logic_vector(11 downto 0);
-  signal line_buffer_b_pixel : std_logic_vector(11 downto 0);
-  signal line_buffer_display_pixel : std_logic_vector(11 downto 0);
-  signal line_buffer_a_write_enable : std_logic;
-  signal line_buffer_b_write_enable : std_logic;
+  type palette_ram_t is array (0 to palette_len - 1) of std_logic_vector(7 downto 0);
+
+  signal palette_ram : palette_ram_t := (others => (others => '0'));
+  signal palette_colour_1 : std_logic_vector(11 downto 0);
+  signal palette_colour_2 : std_logic_vector(11 downto 0);
+
+  signal line_buffer_read_index        : std_logic_vector(8 downto 0);
+  signal line_buffer_write_pixel       : std_logic_vector(11 downto 0);
+  signal line_buffer_a_pixel           : std_logic_vector(11 downto 0);
+  signal line_buffer_b_pixel           : std_logic_vector(11 downto 0);
+  signal line_buffer_display_pixel     : std_logic_vector(11 downto 0);
+  signal line_buffer_a_write_enable    : std_logic;
+  signal line_buffer_b_write_enable    : std_logic;
   signal line_buffer_reset_write_index : std_logic;
+
   signal scroll_x : std_logic_vector(7 downto 0) := (others => '0');
   signal scroll_y : std_logic_vector(7 downto 0) := (others => '0');
 begin
   ppu_mem_data <= (others => '0');
+  palette_colour_1 <= palette_ram(2) & palette_ram(1)(7 downto 4);
+  palette_colour_2 <= palette_ram(4)(3 downto 0) & palette_ram(3);
 
-  do_bus_read: process(bus_addr, scroll_x, scroll_y)
+  do_bus_read: process(bus_addr, scroll_x, scroll_y, palette_ram)
+    variable palette_offset : integer;
   begin
-    case bus_addr is
-      when x"2000" =>
-        bus_data_out <= scroll_x;
-      when x"2001" =>
-        bus_data_out <= scroll_y;
-      when others =>
-        bus_data_out <= (others => '0');
-    end case;
+    bus_data_out <= (others => '0');
+    palette_offset := to_integer(unsigned(bus_addr)) - palette_base;
+
+    if palette_offset >= 0 and palette_offset < palette_len then
+      bus_data_out <= palette_ram(palette_offset);
+    else
+      case bus_addr is
+        when x"2000" =>
+          bus_data_out <= scroll_x;
+        when x"2001" =>
+          bus_data_out <= scroll_y;
+        when others =>
+          null;
+      end case;
+    end if;
   end process;
 
   do_bus_write: process(clk)
   begin
     if rising_edge(clk) then
       if bus_sel = '1' and bus_rw_n = '0' then
-        case bus_addr is
-          when x"2000" =>
-            scroll_x <= bus_data_in;
-          when x"2001" =>
-            scroll_y <= bus_data_in;
-          when others =>
-            null;
-        end case;
+        if unsigned(bus_addr) >= to_unsigned(palette_base, bus_addr'length) and
+           unsigned(bus_addr) < to_unsigned(palette_base + palette_len, bus_addr'length) then
+          palette_ram(to_integer(unsigned(bus_addr)) - palette_base) <= bus_data_in;
+        else
+          case bus_addr is
+            when x"2000" =>
+              scroll_x <= bus_data_in;
+            when x"2001" =>
+              scroll_y <= bus_data_in;
+            when others =>
+              null;
+          end case;
+        end if;
       end if;
     end if;
   end process;
@@ -89,6 +114,8 @@ begin
       vcounter                   => vcounter,
       scroll_x                   => scroll_x,
       scroll_y                   => scroll_y,
+      palette_colour_1           => palette_colour_1,
+      palette_colour_2           => palette_colour_2,
       ppu_mem_addr               => ppu_mem_addr,
       ppu_mem_data               => ppu_mem_data,
       line_buffer_write_pixel    => line_buffer_write_pixel,
