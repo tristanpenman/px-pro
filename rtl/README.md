@@ -56,6 +56,10 @@ sudo /opt/GadgetFactory/papilio-loader/linux32/papilio-prog \
 
 Using `-b bscan_spi_xc6slx9.bit` and `-r` will ensure that the SPI flash is updated, and that the FPGA is reconfigured after writing. Omitting `-b` will directly reconfigure the FPGA without updating flash. Omitting `-r` will bypass reconfiguring the FPGA.
 
+### Windows
+
+If you're using Windows, see [windows.md](windows.md) how to use the Papilio Loader frontend.
+
 ### xc3sprog
 
 An alternative is to use [xc3sprog](https://xc3sprog.sourceforge.net/):
