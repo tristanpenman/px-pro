@@ -10,6 +10,8 @@ entity sys_bus is
     dbg_cpu_halted : in std_logic;
     dbg_mem_addr   : in std_logic_vector(15 downto 0);
     dbg_mem_rd     : in std_logic;
+    dbg_mem_wr     : in std_logic;
+    dbg_mem_wdata  : in std_logic_vector(7 downto 0);
     dbg_mem_rdata  : out std_logic_vector(7 downto 0);
     dbg_mem_ready  : out std_logic;
     rw_n           : in std_logic;
@@ -53,6 +55,7 @@ architecture rtl of sys_bus is
   signal ram_data : std_logic_vector(7 downto 0);
   signal rom_data : std_logic_vector(7 downto 0);
   signal mux_addr : std_logic_vector(15 downto 0);
+  signal mux_data_in : std_logic_vector(7 downto 0);
   signal mux_rw_n : std_logic;
   signal mux_data : std_logic_vector(7 downto 0);
 
@@ -61,9 +64,12 @@ architecture rtl of sys_bus is
   signal cpu_read_phase  : std_logic := '0';
   signal cpu_ready_s     : std_logic := '0';
 begin
-  -- CPU owns bus when running. Debug can read only when halted.
-  mux_addr <= dbg_mem_addr when (dbg_cpu_halted = '1' and dbg_mem_rd = '1') else addr;
-  mux_rw_n <= '1' when (dbg_cpu_halted = '1') else rw_n;
+  -- CPU owns bus when running. Debug can access memory only when halted.
+  mux_addr <= dbg_mem_addr when (dbg_cpu_halted = '1' and (dbg_mem_rd = '1' or dbg_mem_wr = '1')) else addr;
+  mux_data_in <= dbg_mem_wdata when (dbg_cpu_halted = '1' and dbg_mem_wr = '1') else data_in;
+  mux_rw_n <= '0' when (dbg_cpu_halted = '1' and dbg_mem_wr = '1') else
+              '1' when (dbg_cpu_halted = '1') else
+              rw_n;
 
   ram_sel <= '1' when mux_addr(15 downto 11) = "00000" else '0'; -- 0x0000-0x07FF
   ppu_sel_s <= '1' when mux_addr(15 downto 8) = x"20" or
@@ -71,7 +77,7 @@ begin
   rom_sel <= '1' when mux_addr(15) = '1' else '0';                -- 0x8000-0xFFFF
 
   ppu_addr <= mux_addr;
-  ppu_data_in <= data_in;
+  ppu_data_in <= mux_data_in;
   ppu_rw_n <= mux_rw_n;
   ppu_sel <= ppu_sel_s;
 
@@ -82,7 +88,7 @@ begin
       clka  => clk,
       wea   => ram_we,
       addra => mux_addr(10 downto 0),
-      dina  => data_in,
+      dina  => mux_data_in,
       douta => ram_data
     );
 
@@ -105,7 +111,7 @@ begin
   process(clk)
   begin
     if rising_edge(clk) then
-      dbg_req_d <= dbg_mem_rd and dbg_cpu_halted;
+      dbg_req_d <= (dbg_mem_rd or dbg_mem_wr) and dbg_cpu_halted;
       dbg_mem_ready <= dbg_req_d;
 
       if dbg_cpu_halted = '1' then

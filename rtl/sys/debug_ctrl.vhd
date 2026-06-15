@@ -20,6 +20,8 @@ entity debug_ctrl is
     dbg_cpu_pc     : in  std_logic_vector(15 downto 0);
     dbg_mem_addr   : out std_logic_vector(15 downto 0);
     dbg_mem_rd     : out std_logic;
+    dbg_mem_wr     : out std_logic;
+    dbg_mem_wdata  : out std_logic_vector(7 downto 0);
     dbg_mem_rdata  : in  std_logic_vector(7 downto 0);
     dbg_mem_ready  : in  std_logic
   );
@@ -36,6 +38,13 @@ architecture rtl of debug_ctrl is
     CMD_HEX2,
     CMD_HEX3,
     CMD_WAIT_DATA,
+    CMD_WAIT_BYTE_SPACE,
+    CMD_BYTE_HEX0,
+    CMD_BYTE_HEX1,
+    CMD_WRITE_ASSERT,
+    CMD_WRITE_WAIT,
+    CMD_TX_ACK,
+    CMD_TX_ACK_ACCEPT,
     CMD_TX_HI,
     CMD_TX_HI_ACCEPT,
     CMD_TX_LO,
@@ -58,6 +67,8 @@ architecture rtl of debug_ctrl is
   signal byte_latched         : std_logic_vector(7 downto 0) := (others => '0');
   signal word_latched         : std_logic_vector(15 downto 0) := (others => '0');
   signal mem_addr_s           : std_logic_vector(15 downto 0) := (others => '0');
+  signal mem_wdata_s          : std_logic_vector(7 downto 0) := (others => '0');
+  signal mem_write_cmd        : std_logic := '0';
   signal reset_n_d            : std_logic := '0';
   signal reset_notice_pending : std_logic := '0';
 
@@ -65,6 +76,7 @@ begin
   dbg_cpu_run    <= run_s;
   dbg_cpu_halted <= not run_s;
   dbg_mem_addr   <= mem_addr_s;
+  dbg_mem_wdata  <= mem_wdata_s;
 
   process(clk)
   begin
@@ -72,6 +84,7 @@ begin
       tx_set <= '0';
       dbg_cpu_step <= '0';
       dbg_mem_rd <= '0';
+      dbg_mem_wr <= '0';
 
       if cpu_reset_n = '0' and reset_n_d = '1' then
         reset_notice_pending <= '1';
@@ -108,6 +121,23 @@ begin
         if dbg_mem_ready = '1' then
           byte_latched <= dbg_mem_rdata;
           mem_cmd_state <= CMD_TX_HI;
+        end if;
+      elsif mem_cmd_state = CMD_WRITE_ASSERT then
+        dbg_mem_wr <= '1';
+        mem_cmd_state <= CMD_WRITE_WAIT;
+      elsif mem_cmd_state = CMD_WRITE_WAIT then
+        if dbg_mem_ready = '1' then
+          mem_cmd_state <= CMD_TX_ACK;
+        end if;
+      elsif mem_cmd_state = CMD_TX_ACK then
+        if tx_ready = '1' then
+          tx_data <= x"57"; -- 'W'
+          tx_set <= '1';
+          mem_cmd_state <= CMD_TX_ACK_ACCEPT;
+        end if;
+      elsif mem_cmd_state = CMD_TX_ACK_ACCEPT then
+        if tx_ready = '0' then
+          mem_cmd_state <= CMD_IDLE;
         end if;
       elsif mem_cmd_state = CMD_TX_HI then
         if tx_ready = '1' then
@@ -208,6 +238,18 @@ begin
               when x"6D" | x"4D" => -- m / M
                 if run_s = '0' then
                   addr_accum <= (others => '0');
+                  mem_write_cmd <= '0';
+                  mem_cmd_state <= CMD_WAIT_SPACE;
+                else
+                  tx_data <= x"3F";
+                  tx_set <= '1';
+                end if;
+
+              -- memory write command
+              when x"77" | x"57" => -- w / W
+                if run_s = '0' then
+                  addr_accum <= (others => '0');
+                  mem_write_cmd <= '1';
                   mem_cmd_state <= CMD_WAIT_SPACE;
                 else
                   tx_data <= x"3F";
@@ -265,7 +307,40 @@ begin
             if is_hex_char(rx_data) then
               addr_accum(3 downto 0) <= hex_nibble(rx_data);
               mem_addr_s <= addr_accum(15 downto 4) & hex_nibble(rx_data);
-              mem_cmd_state <= CMD_WAIT_DATA;
+              if mem_write_cmd = '1' then
+                mem_cmd_state <= CMD_WAIT_BYTE_SPACE;
+              else
+                mem_cmd_state <= CMD_WAIT_DATA;
+              end if;
+            else
+              tx_data <= x"3F";
+              tx_set <= '1';
+              mem_cmd_state <= CMD_IDLE;
+            end if;
+
+          when CMD_WAIT_BYTE_SPACE =>
+            if rx_data = x"20" then
+              mem_cmd_state <= CMD_BYTE_HEX0;
+            else
+              tx_data <= x"3F";
+              tx_set <= '1';
+              mem_cmd_state <= CMD_IDLE;
+            end if;
+
+          when CMD_BYTE_HEX0 =>
+            if is_hex_char(rx_data) then
+              mem_wdata_s(7 downto 4) <= hex_nibble(rx_data);
+              mem_cmd_state <= CMD_BYTE_HEX1;
+            else
+              tx_data <= x"3F";
+              tx_set <= '1';
+              mem_cmd_state <= CMD_IDLE;
+            end if;
+
+          when CMD_BYTE_HEX1 =>
+            if is_hex_char(rx_data) then
+              mem_wdata_s(3 downto 0) <= hex_nibble(rx_data);
+              mem_cmd_state <= CMD_WRITE_ASSERT;
             else
               tx_data <= x"3F";
               tx_set <= '1';

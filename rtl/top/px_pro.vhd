@@ -61,6 +61,8 @@ architecture rtl of px_pro is
   -- mem debug
   signal dbg_mem_addr  : std_logic_vector(15 downto 0);
   signal dbg_mem_rd    : std_logic;
+  signal dbg_mem_wr    : std_logic;
+  signal dbg_mem_wdata : std_logic_vector(7 downto 0);
   signal dbg_mem_rdata : std_logic_vector(7 downto 0);
   signal dbg_mem_ready : std_logic;
 
@@ -132,6 +134,8 @@ begin
       dbg_cpu_halted => dbg_cpu_halted_eff,
       dbg_mem_addr   => dbg_mem_addr,
       dbg_mem_rd     => dbg_mem_rd,
+      dbg_mem_wr     => dbg_mem_wr,
+      dbg_mem_wdata  => dbg_mem_wdata,
       dbg_mem_rdata  => dbg_mem_rdata,
       dbg_mem_ready  => dbg_mem_ready,
       cpu_ready      => cpu_ready_s,
@@ -212,6 +216,8 @@ begin
       -- mem debug
       dbg_mem_addr   => dbg_mem_addr,
       dbg_mem_rd     => dbg_mem_rd,
+      dbg_mem_wr     => dbg_mem_wr,
+      dbg_mem_wdata  => dbg_mem_wdata,
       dbg_mem_rdata  => dbg_mem_rdata,
       dbg_mem_ready  => dbg_mem_ready,
 

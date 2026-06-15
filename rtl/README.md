@@ -129,6 +129,7 @@ Note that `debug_ctrl` is command-based, not a general full-byte echo interface.
 * `s` - single step
 * `p` - print CPU status register as two hex digits
 * `m XXXX` - read memory byte at hexadecimal address `XXXX` and print as two hex digits
+* `w XXXX YY` - write byte `YY` to hexadecimal address `XXXX` and print `W` on completion
 
 More will be added in time.
 
