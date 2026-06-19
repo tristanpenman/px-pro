@@ -133,6 +133,23 @@ Note that `debug_ctrl` is command-based, not a general full-byte echo interface.
 
 More will be added in time.
 
+### px-debug
+
+The `px-debug` command line tool provides a friendly REPL on top of the UART command protocol:
+
+```bash
+cmake --build build --target px-debug
+./build/px-debug --port /dev/ttyUSB1
+```
+
+On Windows, pass the COM port instead:
+
+```powershell
+px-debug.exe --port COM4
+```
+
+The REPL supports aliases for the low-level commands, including `halt`, `run`, `step`, `status`, `pc`, `read <addr> [count]`, `write <addr> <byte>`, `load <path> [addr]`, and `loadrun <path> [addr]`. The load commands write a binary file byte-by-byte through the hardware `w XXXX YY` command and default to address `$8000`; the target memory region must be writable in the RTL for those writes to take effect.
+
 ## Troubleshooting
 
 ### No Device

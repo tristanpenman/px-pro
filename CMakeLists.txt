@@ -128,6 +128,22 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 )
 
 # -----------------------------------------------------------------------------
+# PX Debug
+# -----------------------------------------------------------------------------
+
+set(DEBUG_DIR ${PROJECT_SOURCE_DIR}/debug/src)
+
+add_executable(px-debug
+    ${DEBUG_DIR}/debug_protocol.cpp
+    ${DEBUG_DIR}/main.cpp
+    ${DEBUG_DIR}/serial_port.cpp
+)
+
+target_include_directories(px-debug PRIVATE
+    ${DEBUG_DIR}
+)
+
+# -----------------------------------------------------------------------------
 # Test Suite
 # -----------------------------------------------------------------------------
 
