@@ -1,4 +1,4 @@
-#include "serial_port.h"
+#include "serial.h"
 
 #include <cstring>
 #include <sstream>
@@ -68,12 +68,12 @@ namespace {
 #endif
 }
 
-SerialPort::~SerialPort()
+Serial::~Serial()
 {
     Close();
 }
 
-bool SerialPort::Open(const std::string &device, const uint32_t baudRate, std::string &error)
+bool Serial::Open(const std::string &device, const uint32_t baudRate, std::string &error)
 {
     Close();
 
@@ -166,7 +166,7 @@ bool SerialPort::Open(const std::string &device, const uint32_t baudRate, std::s
 #endif
 }
 
-void SerialPort::Close()
+void Serial::Close()
 {
 #if defined(_WIN32)
     if (handle_ != nullptr) {
@@ -181,7 +181,7 @@ void SerialPort::Close()
 #endif
 }
 
-bool SerialPort::IsOpen() const
+bool Serial::IsOpen() const
 {
 #if defined(_WIN32)
     return handle_ != nullptr;
@@ -190,7 +190,7 @@ bool SerialPort::IsOpen() const
 #endif
 }
 
-bool SerialPort::Write(const std::string &data, std::string &error)
+bool Serial::Write(const std::string &data, std::string &error)
 {
 #if defined(_WIN32)
     DWORD written = 0;
@@ -220,7 +220,7 @@ bool SerialPort::Write(const std::string &data, std::string &error)
 #endif
 }
 
-bool SerialPort::ReadByte(uint8_t &value, const std::chrono::milliseconds timeout, std::string &error)
+bool Serial::ReadByte(uint8_t &value, const std::chrono::milliseconds timeout, std::string &error)
 {
 #if defined(_WIN32)
     const auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -271,7 +271,7 @@ bool SerialPort::ReadByte(uint8_t &value, const std::chrono::milliseconds timeou
 #endif
 }
 
-std::vector<uint8_t> SerialPort::ReadAvailable(const std::chrono::milliseconds quietTimeout)
+std::vector<uint8_t> Serial::ReadAvailable(const std::chrono::milliseconds quietTimeout)
 {
     std::vector<uint8_t> bytes;
     std::string error;

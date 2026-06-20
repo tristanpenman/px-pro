@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 
-namespace DebugProtocol
+namespace Protocol
 {
     std::string FormatHexByte(uint8_t value);
     std::string FormatHexWord(uint16_t value);

@@ -1,4 +1,4 @@
-#include "debug_protocol.h"
+#include "protocol.h"
 
 #include <charconv>
 #include <iomanip>
@@ -34,7 +34,7 @@ namespace {
     }
 }
 
-namespace DebugProtocol
+namespace Protocol
 {
     std::string FormatHexByte(const uint8_t value)
     {

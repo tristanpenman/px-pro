@@ -5,14 +5,14 @@
 #include <string>
 #include <vector>
 
-class SerialPort
+class Serial
 {
 public:
-    SerialPort() = default;
-    ~SerialPort();
+    Serial() = default;
+    ~Serial();
 
-    SerialPort(const SerialPort&) = delete;
-    SerialPort& operator=(const SerialPort&) = delete;
+    Serial(const Serial&) = delete;
+    Serial& operator=(const Serial&) = delete;
 
     bool Open(const std::string &device, uint32_t baudRate, std::string &error);
     void Close();

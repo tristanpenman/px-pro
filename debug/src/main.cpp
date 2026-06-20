@@ -10,8 +10,8 @@
 #include <thread>
 #include <vector>
 
-#include "debug_protocol.h"
-#include "serial_port.h"
+#include "protocol.h"
+#include "serial.h"
 
 namespace {
     constexpr uint32_t kDefaultBaud = 9600;
@@ -80,7 +80,7 @@ namespace {
             } else if (arg == "--rom" && i + 1 < argc) {
                 options.romPath = argv[++i];
             } else if (arg == "--load-address" && i + 1 < argc) {
-                const auto addr = DebugProtocol::ParseHexWord(argv[++i]);
+                const auto addr = Protocol::ParseHexWord(argv[++i]);
                 if (!addr.has_value()) {
                     std::cerr << "Invalid load address\n";
                     return false;
@@ -117,14 +117,14 @@ namespace {
             if (std::isprint(byte)) {
                 result.push_back(static_cast<char>(byte));
             } else {
-                result += "\\x" + DebugProtocol::FormatHexByte(byte);
+                result += "\\x" + Protocol::FormatHexByte(byte);
             }
         }
 
         return result;
     }
 
-    bool SendCommand(SerialPort &serial, const std::string &command)
+    bool SendCommand(Serial &serial, const std::string &command)
     {
         std::string error;
         if (!serial.Write(command, error)) {
@@ -135,7 +135,7 @@ namespace {
         return true;
     }
 
-    std::optional<std::string> ReadResponse(SerialPort &serial, const size_t length)
+    std::optional<std::string> ReadResponse(Serial &serial, const size_t length)
     {
         std::string response;
         std::string error;
@@ -157,7 +157,7 @@ namespace {
         return response;
     }
 
-    bool ExpectAck(SerialPort &serial, const std::string &command, const char ack)
+    bool ExpectAck(Serial &serial, const std::string &command, const char ack)
     {
         serial.ReadAvailable(std::chrono::milliseconds(5));
         if (!SendCommand(serial, command)) {
@@ -177,10 +177,10 @@ namespace {
         return true;
     }
 
-    std::optional<uint8_t> ReadMemoryByte(SerialPort &serial, const uint16_t addr)
+    std::optional<uint8_t> ReadMemoryByte(Serial &serial, const uint16_t addr)
     {
         serial.ReadAvailable(std::chrono::milliseconds(5));
-        if (!SendCommand(serial, DebugProtocol::ReadMemoryCommand(addr))) {
+        if (!SendCommand(serial, Protocol::ReadMemoryCommand(addr))) {
             return std::nullopt;
         }
 
@@ -189,7 +189,7 @@ namespace {
             return std::nullopt;
         }
 
-        const auto value = DebugProtocol::ParseHexByte(*response);
+        const auto value = Protocol::ParseHexByte(*response);
         if (!value.has_value()) {
             std::cerr << "Unexpected memory response: " << *response << "\n";
             return std::nullopt;
@@ -198,16 +198,16 @@ namespace {
         return *value;
     }
 
-    bool WriteMemoryByte(SerialPort &serial, const uint16_t addr, const uint8_t value)
+    bool WriteMemoryByte(Serial &serial, const uint16_t addr, const uint8_t value)
     {
-        return ExpectAck(serial, DebugProtocol::WriteMemoryCommand(addr, value), 'W');
+        return ExpectAck(serial, Protocol::WriteMemoryCommand(addr, value), 'W');
     }
 
-    bool DumpMemory(SerialPort &serial, const uint16_t start, const uint16_t count)
+    bool DumpMemory(Serial &serial, const uint16_t start, const uint16_t count)
     {
         for (uint32_t offset = 0; offset < count; offset += 16) {
             const auto lineAddr = static_cast<uint16_t>(start + offset);
-            std::cout << DebugProtocol::FormatHexWord(lineAddr) << ": ";
+            std::cout << Protocol::FormatHexWord(lineAddr) << ": ";
 
             const auto lineCount = std::min<uint32_t>(16, count - offset);
             for (uint32_t i = 0; i < lineCount; ++i) {
@@ -216,7 +216,7 @@ namespace {
                     return false;
                 }
 
-                std::cout << DebugProtocol::FormatHexByte(*value);
+                std::cout << Protocol::FormatHexByte(*value);
                 if (i + 1 < lineCount) {
                     std::cout << " ";
                 }
@@ -241,7 +241,7 @@ namespace {
             std::istreambuf_iterator<char>());
     }
 
-    bool LoadFile(SerialPort &serial, const std::string &path, const uint16_t addr)
+    bool LoadFile(Serial &serial, const std::string &path, const uint16_t addr)
     {
         const auto bytes = ReadFile(path);
         if (!bytes.has_value()) {
@@ -254,11 +254,11 @@ namespace {
         }
 
         if (bytes->size() > 0x10000u - addr) {
-            std::cerr << "File does not fit at $" << DebugProtocol::FormatHexWord(addr) << "\n";
+            std::cerr << "File does not fit at $" << Protocol::FormatHexWord(addr) << "\n";
             return false;
         }
 
-        if (!ExpectAck(serial, DebugProtocol::HaltCommand(), 'H')) {
+        if (!ExpectAck(serial, Protocol::HaltCommand(), 'H')) {
             return false;
         }
 
@@ -292,27 +292,27 @@ namespace {
                   << "  quit | exit                Leave the debugger\n";
     }
 
-    bool HandleLine(SerialPort &serial, const std::vector<std::string> &args)
+    bool HandleLine(Serial &serial, const std::vector<std::string> &args)
     {
         const auto &cmd = args[0];
 
         if (cmd == "help" || cmd == "?") {
             PrintHelp();
         } else if (cmd == "halt" || cmd == "h") {
-            if (ExpectAck(serial, DebugProtocol::HaltCommand(), 'H')) {
+            if (ExpectAck(serial, Protocol::HaltCommand(), 'H')) {
                 std::cout << "CPU halted\n";
             }
         } else if (cmd == "run" || cmd == "resume" || cmd == "r") {
-            if (ExpectAck(serial, DebugProtocol::RunCommand(), 'R')) {
+            if (ExpectAck(serial, Protocol::RunCommand(), 'R')) {
                 std::cout << "CPU running\n";
             }
         } else if (cmd == "step" || cmd == "s") {
-            if (ExpectAck(serial, DebugProtocol::StepCommand(), 'S')) {
+            if (ExpectAck(serial, Protocol::StepCommand(), 'S')) {
                 std::cout << "Stepped one instruction\n";
             }
         } else if (cmd == "status" || cmd == "p") {
             serial.ReadAvailable(std::chrono::milliseconds(5));
-            if (SendCommand(serial, DebugProtocol::StatusCommand())) {
+            if (SendCommand(serial, Protocol::StatusCommand())) {
                 const auto response = ReadResponse(serial, 2);
                 if (response.has_value()) {
                     std::cout << "P=$" << *response << "\n";
@@ -320,7 +320,7 @@ namespace {
             }
         } else if (cmd == "pc" || cmd == "c") {
             serial.ReadAvailable(std::chrono::milliseconds(5));
-            if (SendCommand(serial, DebugProtocol::ProgramCounterCommand())) {
+            if (SendCommand(serial, Protocol::ProgramCounterCommand())) {
                 const auto response = ReadResponse(serial, 4);
                 if (response.has_value()) {
                     std::cout << "PC=$" << *response << "\n";
@@ -332,8 +332,8 @@ namespace {
                 return true;
             }
 
-            const auto addr = DebugProtocol::ParseHexWord(args[1]);
-            const auto count = args.size() == 3 ? DebugProtocol::ParseHexWord(args[2]) : std::optional<uint16_t>(1);
+            const auto addr = Protocol::ParseHexWord(args[1]);
+            const auto count = args.size() == 3 ? Protocol::ParseHexWord(args[2]) : std::optional<uint16_t>(1);
             if (!addr.has_value() || !count.has_value() || *count == 0) {
                 std::cerr << "Invalid address or count\n";
                 return true;
@@ -346,16 +346,16 @@ namespace {
                 return true;
             }
 
-            const auto addr = DebugProtocol::ParseHexWord(args[1]);
-            const auto value = DebugProtocol::ParseHexByte(args[2]);
+            const auto addr = Protocol::ParseHexWord(args[1]);
+            const auto value = Protocol::ParseHexByte(args[2]);
             if (!addr.has_value() || !value.has_value()) {
                 std::cerr << "Invalid address or byte\n";
                 return true;
             }
 
             if (WriteMemoryByte(serial, *addr, *value)) {
-                std::cout << "Wrote $" << DebugProtocol::FormatHexByte(*value)
-                          << " to $" << DebugProtocol::FormatHexWord(*addr) << "\n";
+                std::cout << "Wrote $" << Protocol::FormatHexByte(*value)
+                          << " to $" << Protocol::FormatHexWord(*addr) << "\n";
             }
         } else if (cmd == "load" || cmd == "loadrun") {
             if (args.size() < 2 || args.size() > 3) {
@@ -363,14 +363,14 @@ namespace {
                 return true;
             }
 
-            const auto addr = args.size() == 3 ? DebugProtocol::ParseHexWord(args[2]) : std::optional<uint16_t>(kDefaultLoadAddress);
+            const auto addr = args.size() == 3 ? Protocol::ParseHexWord(args[2]) : std::optional<uint16_t>(kDefaultLoadAddress);
             if (!addr.has_value()) {
                 std::cerr << "Invalid load address\n";
                 return true;
             }
 
             if (LoadFile(serial, args[1], *addr) && cmd == "loadrun") {
-                ExpectAck(serial, DebugProtocol::RunCommand(), 'R');
+                ExpectAck(serial, Protocol::RunCommand(), 'R');
             }
         } else if (cmd == "quit" || cmd == "exit") {
             return false;
@@ -395,7 +395,7 @@ int main(const int argc, char *argv[])
         return 0;
     }
 
-    SerialPort serial;
+    Serial serial;
     std::string error;
     if (!serial.Open(options.port, options.baudRate, error)) {
         std::cerr << error << "\n";
@@ -413,7 +413,7 @@ int main(const int argc, char *argv[])
             return 1;
         }
 
-        if (options.runAfterLoad && !ExpectAck(serial, DebugProtocol::RunCommand(), 'R')) {
+        if (options.runAfterLoad && !ExpectAck(serial, Protocol::RunCommand(), 'R')) {
             return 1;
         }
     }

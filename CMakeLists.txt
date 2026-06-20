@@ -166,9 +166,9 @@ add_test(NAME cpu_test COMMAND px-emu-test)
 set(DEBUG_SRC_DIR ${PROJECT_SOURCE_DIR}/debug/src)
 
 add_executable(px-debug
-    ${DEBUG_SRC_DIR}/debug_protocol.cpp
+    ${DEBUG_SRC_DIR}/protocol.cpp
     ${DEBUG_SRC_DIR}/main.cpp
-    ${DEBUG_SRC_DIR}/serial_port.cpp
+    ${DEBUG_SRC_DIR}/serial.cpp
 )
 
 target_include_directories(px-debug PRIVATE
