@@ -20,6 +20,10 @@ Use the rtl.sh script to build the ISE project. If asked to test on a real devic
 
 Only run the `flash.sh` script if I ask you to test on the device. Prompt me to confirm whether the change works as expected, as changes need to be manually verified.
 
+## Documentation
+
+Markdown files should be used for documentation. Use soft-wraps, and prefer headings that don't include numbering. Include a blank line after headings.
+
 ## Conventions
 
 Coding conventions can be found in `notes/conventions.md`.

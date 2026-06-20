@@ -4,8 +4,8 @@
 
 - Simple processor, which is capable of addressing block RAM (**in progress**)
   - ~~Find a compatible 6502 core~~
+  - ~~Serial debug interface~~
   - Test harness for simulator
-  - Serial debug interface
 - Simple PPU clone (**in progress**)
   - ~~Wire up VGA signal~~
   - Develop and test independently
