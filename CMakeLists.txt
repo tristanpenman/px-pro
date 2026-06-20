@@ -105,22 +105,28 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(nfd)
 
 # -----------------------------------------------------------------------------
-# PX Pro
+# PX Emulator
 # -----------------------------------------------------------------------------
 
-set(SRC_DIR ${PROJECT_SOURCE_DIR}/cpp/src)
+set(EMU_SRC_DIR ${PROJECT_SOURCE_DIR}/cpp/src)
 
-add_executable(${PROJECT_NAME}
-    ${SRC_DIR}/bus.cpp
-    ${SRC_DIR}/cpu.cpp
-    ${SRC_DIR}/main.cpp
-    ${SRC_DIR}/ppu.cpp
-    ${SRC_DIR}/window.cpp
+add_executable(px-emu
+    ${EMU_SRC_DIR}/bus.cpp
+    ${EMU_SRC_DIR}/cpu.cpp
+    ${EMU_SRC_DIR}/main.cpp
+    ${EMU_SRC_DIR}/ppu.cpp
+    ${EMU_SRC_DIR}/window.cpp
 )
 
-target_compile_definitions(${PROJECT_NAME} PRIVATE "GL_SILENCE_DEPRECATION")
+target_include_directories(px-emu PRIVATE
+    ${EMU_SRC_DIR}
+)
 
-target_link_libraries(${PROJECT_NAME} PRIVATE
+target_compile_definitions(px-emu PRIVATE
+    "GL_SILENCE_DEPRECATION"
+)
+
+target_link_libraries(px-emu PRIVATE
     imgui
     glfw
     nfd
@@ -128,43 +134,43 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 )
 
 # -----------------------------------------------------------------------------
+# PX Emulator - Test Suite
+# -----------------------------------------------------------------------------
+
+enable_testing()
+
+set(EMU_TEST_DIR ${PROJECT_SOURCE_DIR}/cpp/test)
+
+add_executable(px-emu-test
+    ${EMU_SRC_DIR}/bus.cpp
+    ${EMU_SRC_DIR}/cpu.cpp
+    ${EMU_SRC_DIR}/ppu.cpp
+    ${EMU_TEST_DIR}/cpu_test.cpp
+    ${EMU_TEST_DIR}/ppu_test.cpp
+)
+
+target_include_directories(px-emu-test PRIVATE
+    ${EMU_SRC_DIR}
+)
+
+target_link_libraries(px-emu-test PRIVATE
+    GTest::gtest_main
+)
+
+add_test(NAME cpu_test COMMAND px-emu-test)
+
+# -----------------------------------------------------------------------------
 # PX Debug
 # -----------------------------------------------------------------------------
 
-set(DEBUG_DIR ${PROJECT_SOURCE_DIR}/debug/src)
+set(DEBUG_SRC_DIR ${PROJECT_SOURCE_DIR}/debug/src)
 
 add_executable(px-debug
-    ${DEBUG_DIR}/debug_protocol.cpp
-    ${DEBUG_DIR}/main.cpp
-    ${DEBUG_DIR}/serial_port.cpp
+    ${DEBUG_SRC_DIR}/debug_protocol.cpp
+    ${DEBUG_SRC_DIR}/main.cpp
+    ${DEBUG_SRC_DIR}/serial_port.cpp
 )
 
 target_include_directories(px-debug PRIVATE
     ${DEBUG_DIR}
 )
-
-# -----------------------------------------------------------------------------
-# Test Suite
-# -----------------------------------------------------------------------------
-
-enable_testing()
-
-set(TEST_DIR ${PROJECT_SOURCE_DIR}/cpp/test)
-
-add_executable(test-suite
-    ${SRC_DIR}/bus.cpp
-    ${SRC_DIR}/cpu.cpp
-    ${SRC_DIR}/ppu.cpp
-    ${TEST_DIR}/cpu_test.cpp
-    ${TEST_DIR}/ppu_test.cpp
-)
-
-target_include_directories(test-suite PRIVATE
-    ${SRC_DIR}
-)
-
-target_link_libraries(test-suite PRIVATE
-    GTest::gtest_main
-)
-
-add_test(NAME cpu_test COMMAND test-suite)
