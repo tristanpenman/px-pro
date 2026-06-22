@@ -38,6 +38,13 @@ reset:
         sei                  ; Set Interrupt Disable flag: mask IRQ while init runs.
         cld                  ; Clear Decimal mode for deterministic arithmetic behavior.
 
+        lda #$00             ; Palette entry 0: red (RGB $F00).
+        sta PAL_BASE + 0
+        lda #$FF             ; Low nibble completes entry 0, high nibble starts entry 1.
+        sta PAL_BASE + 1
+        lda #$0F             ; Palette entry 1: green (RGB $0F0).
+        sta PAL_BASE + 2
+
         ldx #$FF             ; X <- $FF
         txs                  ; SP <- X, so stack starts at top of page $01 (6502 convention).
 
@@ -65,13 +72,6 @@ copy_banner:
         bne copy_banner      ; Continue until terminator is hit.
 
 init_done:
-        lda #$00             ; Palette entry 0: red (RGB $F00).
-        sta PAL_BASE + 0
-        lda #$FF             ; Low nibble completes entry 0, high nibble starts entry 1.
-        sta PAL_BASE + 1
-        lda #$0F             ; Palette entry 1: green (RGB $0F0).
-        sta PAL_BASE + 2
-
         lda #STATE_OK
         sta BOOT_STATE       ; Signal successful completion of milestone-1 init.
 
