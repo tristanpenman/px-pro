@@ -26,7 +26,7 @@ jobs:
           -DGLFW_BUILD_X11=ON
 
       - name: Build emulator and tests
-        run: cmake --build build --parallel --target px-emu px-emu-test
+        run: cmake --build build --parallel
 
       - name: Run tests
         run: ctest --test-dir build --output-on-failure
