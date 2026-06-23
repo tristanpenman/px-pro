@@ -137,7 +137,7 @@ The current project structure is:
 px-pro/
 ├─ cpp/                           # Emulator source bundle
 │  ├─ src/                        # Main emulator source
-│  └─ test/                       # Test suite
+│  └─ tests/                      # Test suite
 ├─ debug/                         # Hardware debugger bundle
 │  └─ src/                        # Debugger source
 ├─ notes/                         # Initial ideas and research

@@ -139,7 +139,7 @@ target_link_libraries(px-emu PRIVATE
 
 enable_testing()
 
-set(EMU_TEST_DIR ${PROJECT_SOURCE_DIR}/cpp/test)
+set(EMU_TEST_DIR ${PROJECT_SOURCE_DIR}/cpp/tests)
 
 add_executable(px-tests
     ${EMU_SRC_DIR}/bus.cc
