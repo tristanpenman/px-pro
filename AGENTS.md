@@ -10,7 +10,7 @@ The emulator uses ImGui for the interface, but otherwise has minimal dependencie
 
 ### Tests
 
-The emulator includes a test suite, which should be updated to include tests for any non-GUI functionality. Run the tests by building the `test-suite` target. All tests should pass before a change can be considered complete.
+The emulator includes a test suite, which should be updated to include tests for any non-GUI functionality. Run the tests by building the `px-tests` target. All tests should pass before a change can be considered complete.
 
 ## RTL
 

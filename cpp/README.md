@@ -1,19 +1,56 @@
-# PX Debug
+# CPP
 
-A command line debugger for the PX Pro hardware. It talks to the FPGA over the UART debug interface and provides a small REPL for halting,
-running, stepping, reading memory, writing memory, and loading binary files.
+This directory contains the C++ tools for PX Pro. This includes the desktop emulator and the command line hardware debugger. Both are built from the top-level CMake project.
 
 ## Build
 
-Build the debugger with CMake:
+Configure the project from the repository root:
+
+```bash
+cmake -S . -B build
+```
+
+Build the emulator:
+
+```bash
+cmake --build build --target px-emu
+```
+
+Build the hardware debugger:
 
 ```bash
 cmake --build build --target px-debug
 ```
 
-The executable is written to the configured CMake build directory. For the default build directory, run it as `./build/px-debug`.
+Build the C++ test target:
 
-## Connect
+```bash
+cmake --build build --target px-tests
+```
+
+The executables are written to the configured CMake build directory. With the default build directory, they are available as `./build/px-emu` and `./build/px-debug`.
+
+## Emulator
+
+`px-emu` is the desktop emulator for the PX Pro console. It emulates the main system components in `cpp/src`, including the CPU, bus, and PPU, and uses Dear ImGui with GLFW and OpenGL for the UI.
+
+Run it from the repository root:
+
+```bash
+./build/px-emu
+```
+
+To load a BIOS or binary image at startup, pass it with `--bios`:
+
+```bash
+./build/px-emu --bios roms/bios/bios.bin
+```
+
+The emulator dependencies are fetched by CMake where possible. Platform OpenGL, windowing, and file dialog dependencies still need to be installed through the system package manager.
+
+## Debugger
+
+`px-debug` is a command line debugger for the PX Pro hardware. It talks to the FPGA over the UART debug interface and provides a small REPL for halting, running, stepping, reading memory, writing memory, and loading binary files.
 
 Connect the Papilio Pro USB cable and find the serial device exposed by the USB-UART adapter. On Linux, compare the output before and after connecting the board:
 
@@ -37,7 +74,7 @@ px-debug.exe --port COM4
 
 If the serial device requires elevated access, either run the command with the appropriate permissions or add your user to the group that owns the device.
 
-## Command Line Options
+### Debugger Options
 
 ```text
 px-debug --port <serial-device> [--baud 9600] [--rom file] [--load-address 8000] [--run]
@@ -58,7 +95,7 @@ Example:
 ./build/px-debug --port /dev/ttyUSB1 --rom game.bin --load-address 8000 --run
 ```
 
-## REPL Commands
+### Debugger REPL
 
 After connecting, `px-debug` prints the available commands and shows a `px-debug>` prompt.
 
@@ -92,10 +129,23 @@ px-debug> run
 
 The `load` and `loadrun` commands write a binary file byte by byte through the hardware debug write command. They default to address `$8000`, and the target memory region must be writable in the RTL for the load to take effect.
 
+## Tests
+
+The emulator test suite is built through the `px-tests` target. It covers non-GUI emulator behavior such as CPU and PPU logic.
+
+```bash
+cmake --build build --target px-tests
+ctest --test-dir build
+```
+
 ## Troubleshooting
 
-If connecting fails, check that the device path or COM port is correct and that no other terminal program is using it.
+If emulator startup fails, verify that the system OpenGL and windowing dependencies are installed and that the project was configured successfully with CMake.
 
-If commands time out, verify that the FPGA bitstream includes the UART debug controller and that the baud rate matches the RTL configuration.
+### Debugger Issues
+
+If debugger connection fails, check that the device path or COM port is correct and that no other terminal program is using it.
+
+If debugger commands time out, verify that the FPGA bitstream includes the UART debug controller and that the baud rate matches the RTL configuration.
 
 If a serial terminal such as `minicom` reports `Offline`, that is usually a modem-control status from the USB-UART adapter. Disable hardware and software flow control, or disable modem/carrier handling for the session.

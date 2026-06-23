@@ -141,7 +141,7 @@ enable_testing()
 
 set(EMU_TEST_DIR ${PROJECT_SOURCE_DIR}/cpp/test)
 
-add_executable(px-emu-test
+add_executable(px-tests
     ${EMU_SRC_DIR}/bus.cc
     ${EMU_SRC_DIR}/cpu.cc
     ${EMU_SRC_DIR}/ppu.cc
@@ -149,28 +149,26 @@ add_executable(px-emu-test
     ${EMU_TEST_DIR}/ppu_test.cc
 )
 
-target_include_directories(px-emu-test PRIVATE
+target_include_directories(px-tests PRIVATE
     ${EMU_SRC_DIR}
 )
 
-target_link_libraries(px-emu-test PRIVATE
+target_link_libraries(px-tests PRIVATE
     GTest::gtest_main
 )
 
-add_test(NAME cpu_test COMMAND px-emu-test)
+add_test(NAME cpu_test COMMAND px-tests)
 
 # -----------------------------------------------------------------------------
 # PX Debug
 # -----------------------------------------------------------------------------
 
-set(DEBUG_SRC_DIR ${PROJECT_SOURCE_DIR}/debug/src)
-
 add_executable(px-debug
-    ${DEBUG_SRC_DIR}/protocol.cc
-    ${DEBUG_SRC_DIR}/main.cc
-    ${DEBUG_SRC_DIR}/serial.cc
+    ${EMU_SRC_DIR}/debug.cc
+    ${EMU_SRC_DIR}/hw/protocol.cc
+    ${EMU_SRC_DIR}/hw/serial.cc
 )
 
 target_include_directories(px-debug PRIVATE
-    ${DEBUG_DIR}
+    ${EMU_SRC_DIR}
 )

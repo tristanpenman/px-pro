@@ -38,7 +38,7 @@ namespace {
         return result;
     }
 
-    std::string NormalizeComPortName(const std::string &device)
+    std::string normalizeComPortName(const std::string &device)
     {
         if (device.rfind("\\\\.\\", 0) == 0) {
             return device;
@@ -68,17 +68,20 @@ namespace {
 #endif
 }
 
+namespace hw
+{
+
 Serial::~Serial()
 {
-    Close();
+    close();
 }
 
-bool Serial::Open(const std::string &device, const uint32_t baudRate, std::string &error)
+bool Serial::open(const std::string &device, const uint32_t baudRate, std::string &error)
 {
-    Close();
+    close();
 
 #if defined(_WIN32)
-    const auto path = NormalizeComPortName(device);
+    const auto path = normalizeComPortName(device);
     handle_ = CreateFileA(
         path.c_str(),
         GENERIC_READ | GENERIC_WRITE,
@@ -98,7 +101,7 @@ bool Serial::Open(const std::string &device, const uint32_t baudRate, std::strin
     dcb.DCBlength = sizeof(dcb);
     if (!GetCommState(handle_, &dcb)) {
         error = "failed to read serial settings: " + LastErrorString();
-        Close();
+        close();
         return false;
     }
 
@@ -115,7 +118,7 @@ bool Serial::Open(const std::string &device, const uint32_t baudRate, std::strin
 
     if (!SetCommState(handle_, &dcb)) {
         error = "failed to configure serial settings: " + LastErrorString();
-        Close();
+        close();
         return false;
     }
 
@@ -129,7 +132,7 @@ bool Serial::Open(const std::string &device, const uint32_t baudRate, std::strin
     PurgeComm(handle_, PURGE_RXCLEAR | PURGE_TXCLEAR);
     return true;
 #else
-    fd_ = open(device.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
+    fd_ = ::open(device.c_str(), O_RDWR | O_NOCTTY | O_NONBLOCK);
     if (fd_ < 0) {
         error = "failed to open " + device + ": " + std::strerror(errno);
         return false;
@@ -138,7 +141,7 @@ bool Serial::Open(const std::string &device, const uint32_t baudRate, std::strin
     termios tty = {};
     if (tcgetattr(fd_, &tty) != 0) {
         error = "failed to read serial settings: " + std::string(std::strerror(errno));
-        Close();
+        close();
         return false;
     }
 
@@ -157,7 +160,7 @@ bool Serial::Open(const std::string &device, const uint32_t baudRate, std::strin
 
     if (tcsetattr(fd_, TCSANOW, &tty) != 0) {
         error = "failed to configure serial settings: " + std::string(std::strerror(errno));
-        Close();
+        close();
         return false;
     }
 
@@ -166,7 +169,7 @@ bool Serial::Open(const std::string &device, const uint32_t baudRate, std::strin
 #endif
 }
 
-void Serial::Close()
+void Serial::close()
 {
 #if defined(_WIN32)
     if (handle_ != nullptr) {
@@ -175,13 +178,13 @@ void Serial::Close()
     }
 #else
     if (fd_ >= 0) {
-        close(fd_);
+        ::close(fd_);
         fd_ = -1;
     }
 #endif
 }
 
-bool Serial::IsOpen() const
+bool Serial::isOpen() const
 {
 #if defined(_WIN32)
     return handle_ != nullptr;
@@ -190,7 +193,7 @@ bool Serial::IsOpen() const
 #endif
 }
 
-bool Serial::Write(const std::string &data, std::string &error)
+bool Serial::write(const std::string &data, std::string &error)
 {
 #if defined(_WIN32)
     DWORD written = 0;
@@ -203,7 +206,7 @@ bool Serial::Write(const std::string &data, std::string &error)
 #else
     size_t total = 0;
     while (total < data.size()) {
-        const auto result = write(fd_, data.data() + total, data.size() - total);
+        const auto result = ::write(fd_, data.data() + total, data.size() - total);
         if (result < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK) {
                 continue;
@@ -220,7 +223,7 @@ bool Serial::Write(const std::string &data, std::string &error)
 #endif
 }
 
-bool Serial::ReadByte(uint8_t &value, const std::chrono::milliseconds timeout, std::string &error)
+bool Serial::readByte(uint8_t &value, const std::chrono::milliseconds timeout, std::string &error)
 {
 #if defined(_WIN32)
     const auto deadline = std::chrono::steady_clock::now() + timeout;
@@ -258,7 +261,7 @@ bool Serial::ReadByte(uint8_t &value, const std::chrono::milliseconds timeout, s
         return false;
     }
 
-    const auto readCount = read(fd_, &value, 1);
+    const auto readCount = ::read(fd_, &value, 1);
     if (readCount == 1) {
         return true;
     }
@@ -271,14 +274,16 @@ bool Serial::ReadByte(uint8_t &value, const std::chrono::milliseconds timeout, s
 #endif
 }
 
-std::vector<uint8_t> Serial::ReadAvailable(const std::chrono::milliseconds quietTimeout)
+std::vector<uint8_t> Serial::readAvailable(const std::chrono::milliseconds quietTimeout)
 {
     std::vector<uint8_t> bytes;
     std::string error;
     uint8_t value = 0;
-    while (ReadByte(value, quietTimeout, error)) {
+    while (readByte(value, quietTimeout, error)) {
         bytes.push_back(value);
     }
 
     return bytes;
+}
+
 }

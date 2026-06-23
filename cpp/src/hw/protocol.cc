@@ -5,7 +5,7 @@
 #include <sstream>
 
 namespace {
-    std::string StripHexPrefix(const std::string &value)
+    std::string stripHexPrefix(const std::string &value)
     {
         if (value.size() > 2 && value[0] == '0' && (value[1] == 'x' || value[1] == 'X')) {
             return value.substr(2);
@@ -15,9 +15,9 @@ namespace {
     }
 
     template<typename T>
-    std::optional<T> ParseHex(const std::string &value, const uint32_t maxValue)
+    std::optional<T> parseHex(const std::string &value, const uint32_t maxValue)
     {
-        const auto stripped = StripHexPrefix(value);
+        const auto stripped = stripHexPrefix(value);
         if (stripped.empty()) {
             return std::nullopt;
         }
@@ -34,64 +34,64 @@ namespace {
     }
 }
 
-namespace Protocol
+namespace hw::protocol
 {
-    std::string FormatHexByte(const uint8_t value)
+    std::string formatHexByte(const uint8_t value)
     {
         std::ostringstream out;
         out << std::uppercase << std::hex << std::setfill('0') << std::setw(2) << static_cast<int>(value);
         return out.str();
     }
 
-    std::string FormatHexWord(const uint16_t value)
+    std::string formatHexWord(const uint16_t value)
     {
         std::ostringstream out;
         out << std::uppercase << std::hex << std::setfill('0') << std::setw(4) << static_cast<int>(value);
         return out.str();
     }
 
-    std::optional<uint8_t> ParseHexByte(const std::string &value)
+    std::optional<uint8_t> parseHexByte(const std::string &value)
     {
-        return ParseHex<uint8_t>(value, 0xFF);
+        return parseHex<uint8_t>(value, 0xFF);
     }
 
-    std::optional<uint16_t> ParseHexWord(const std::string &value)
+    std::optional<uint16_t> parseHexWord(const std::string &value)
     {
-        return ParseHex<uint16_t>(value, 0xFFFF);
+        return parseHex<uint16_t>(value, 0xFFFF);
     }
 
-    std::string HaltCommand()
+    std::string haltCommand()
     {
         return "h";
     }
 
-    std::string RunCommand()
+    std::string runCommand()
     {
         return "r";
     }
 
-    std::string StepCommand()
+    std::string stepCommand()
     {
         return "s";
     }
 
-    std::string StatusCommand()
+    std::string statusCommand()
     {
         return "p";
     }
 
-    std::string ProgramCounterCommand()
+    std::string programCounterCommand()
     {
         return "c";
     }
 
-    std::string ReadMemoryCommand(const uint16_t addr)
+    std::string readMemoryCommand(const uint16_t addr)
     {
-        return "m " + FormatHexWord(addr);
+        return "m " + formatHexWord(addr);
     }
 
-    std::string WriteMemoryCommand(const uint16_t addr, const uint8_t value)
+    std::string writeMemoryCommand(const uint16_t addr, const uint8_t value)
     {
-        return "w " + FormatHexWord(addr) + " " + FormatHexByte(value);
+        return "w " + formatHexWord(addr) + " " + formatHexByte(value);
     }
 }

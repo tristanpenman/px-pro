@@ -102,7 +102,7 @@ The resulting binary should be written to `build/px-pro`.
 
 ## Test Suite
 
-The emulator includes a test suite, which you should find at `build/test-suite`.
+The emulator includes a test suite, which is built as `build/px-tests`.
 
 The test suite includes a range of unit tests designed to verify behaviour of the emulated CPU.
 
