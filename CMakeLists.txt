@@ -111,11 +111,11 @@ FetchContent_MakeAvailable(nfd)
 set(EMU_SRC_DIR ${PROJECT_SOURCE_DIR}/cpp/src)
 
 add_executable(px-emu
-    ${EMU_SRC_DIR}/bus.cpp
-    ${EMU_SRC_DIR}/cpu.cpp
-    ${EMU_SRC_DIR}/main.cpp
-    ${EMU_SRC_DIR}/ppu.cpp
-    ${EMU_SRC_DIR}/window.cpp
+    ${EMU_SRC_DIR}/bus.cc
+    ${EMU_SRC_DIR}/cpu.cc
+    ${EMU_SRC_DIR}/main.cc
+    ${EMU_SRC_DIR}/ppu.cc
+    ${EMU_SRC_DIR}/window.cc
 )
 
 target_include_directories(px-emu PRIVATE
@@ -142,11 +142,11 @@ enable_testing()
 set(EMU_TEST_DIR ${PROJECT_SOURCE_DIR}/cpp/test)
 
 add_executable(px-emu-test
-    ${EMU_SRC_DIR}/bus.cpp
-    ${EMU_SRC_DIR}/cpu.cpp
-    ${EMU_SRC_DIR}/ppu.cpp
-    ${EMU_TEST_DIR}/cpu_test.cpp
-    ${EMU_TEST_DIR}/ppu_test.cpp
+    ${EMU_SRC_DIR}/bus.cc
+    ${EMU_SRC_DIR}/cpu.cc
+    ${EMU_SRC_DIR}/ppu.cc
+    ${EMU_TEST_DIR}/cpu_test.cc
+    ${EMU_TEST_DIR}/ppu_test.cc
 )
 
 target_include_directories(px-emu-test PRIVATE
@@ -166,9 +166,9 @@ add_test(NAME cpu_test COMMAND px-emu-test)
 set(DEBUG_SRC_DIR ${PROJECT_SOURCE_DIR}/debug/src)
 
 add_executable(px-debug
-    ${DEBUG_SRC_DIR}/protocol.cpp
-    ${DEBUG_SRC_DIR}/main.cpp
-    ${DEBUG_SRC_DIR}/serial.cpp
+    ${DEBUG_SRC_DIR}/protocol.cc
+    ${DEBUG_SRC_DIR}/main.cc
+    ${DEBUG_SRC_DIR}/serial.cc
 )
 
 target_include_directories(px-debug PRIVATE

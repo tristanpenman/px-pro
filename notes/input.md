@@ -50,7 +50,7 @@ Input is only "live" when the framebuffer panel is focused.
 ### Implementation
 
 1. **Add input device model**
-   - Create `input.h/.cpp` with:
+   - Create `input.h/.cc` with:
      - host button state (instantaneous),
      - latched state,
      - shift index per port,

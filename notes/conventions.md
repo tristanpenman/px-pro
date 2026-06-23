@@ -1,6 +1,6 @@
 # Conventions
 
-## C++ (.cpp, .h)
+## C++ (.cc, .h)
 
 - Indentation is four spaces and opening braces are placed on the next line for functions and class methods.
 - Use `#pragma once` for header guards, with standard library includes listed before local headers and separated by a blank line.
