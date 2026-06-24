@@ -113,7 +113,9 @@ public:
 
     private:
         explicit constexpr AddressingMode(const Microcode method)
-          : method_(method) {}
+            : method_(method)
+        {
+        }
 
         Microcode method_{};
 
@@ -130,7 +132,9 @@ public:
 
     private:
         explicit constexpr Operation(const Microcode method)
-          : method_(method) {}
+            : method_(method)
+        {
+        }
 
         Microcode method_{};
 
@@ -237,7 +241,7 @@ private:
         uint8_t cycles;
     };
 
-    static std::vector<Instruction> s_lookup;
+    static std::vector<Instruction> lookup_;
 
     std::shared_ptr<Bus> bus_;
 
@@ -257,6 +261,6 @@ private:
 
     // addressing internals
     uint16_t addrAbs_ = 0x0000; // All used memory addresses end up in here
-	uint16_t addrRel_ = 0x00;   // Represents absolute address following a branch
+    uint16_t addrRel_ = 0x00;   // Represents absolute address following a branch
     uint8_t fetched_{};
 };

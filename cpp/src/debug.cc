@@ -14,11 +14,12 @@
 #include "hw/serial.h"
 
 namespace {
-    namespace Protocol = hw::protocol;
 
-    constexpr uint32_t kDefaultBaud = 9600;
-    constexpr uint16_t kDefaultLoadAddress = 0x8000;
-    constexpr auto kResponseTimeout = std::chrono::milliseconds(1000);
+namespace Protocol = hw::protocol;
+
+constexpr uint32_t kDefaultBaud = 9600;
+constexpr uint16_t kDefaultLoadAddress = 0x8000;
+constexpr auto kResponseTimeout = std::chrono::milliseconds(1000);
 
     struct Options
     {
@@ -382,7 +383,7 @@ namespace {
 
         return true;
     }
-}
+}  // namespace
 
 int main(const int argc, char *argv[])
 {

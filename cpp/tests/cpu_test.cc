@@ -9,10 +9,12 @@
 #include "cpu.h"
 
 namespace {
-    constexpr uint16_t kProgramStart = 0x0080;
-    constexpr uint16_t kResetVector = 0xFFFC;
-    constexpr uint16_t kIrqVector = 0xFFFE;
-}
+
+constexpr uint16_t kProgramStart = 0x0080;
+constexpr uint16_t kResetVector = 0xFFFC;
+constexpr uint16_t kIrqVector = 0xFFFE;
+
+}  // namespace
 
 class CpuTest : public testing::Test
 {
@@ -49,7 +51,7 @@ protected:
         cpu_ = std::make_unique<CPU>(bus_);
     }
 
-    void writeProgram(const uint16_t start, const std::vector<uint8_t>& program)
+    void writeProgram(const uint16_t start, const std::vector<uint8_t> &program)
     {
         uint16_t addr = start;
         for (const auto byte : program) {

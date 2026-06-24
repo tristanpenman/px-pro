@@ -3,6 +3,10 @@
 ## C++ (.cc, .h)
 
 - Indentation is four spaces and opening braces are placed on the next line for functions and class methods.
+- Braces on a separate line for classes, structs, enums, and other structural elements.
+- Braces on the same line for control flow and namespaces.
+- Anonymous namespaces can be used to contain functions and variables to the current translation unit.
+- Closing braces for namespaces should include a comment with the name of the namespace.
 - Use `#pragma once` for header guards, with standard library includes listed before local headers and separated by a blank line.
 - Class names use PascalCase (e.g., `CPU`, `Bus`, `PPU`), and functions use camelCase (e.g., `mainWindow`, `generateUi`).
 - Local variables, parameters, and struct fields use camelCase (e.g., `byteCount`, `baseAddr`).
@@ -13,13 +17,27 @@
 - Comments may delineate sections and provide inline notes.
 - Multi-line doc comments are permitted for classes and inline explanation comments for logic blocks.
 - Use `auto` for local variables when the type is clear from context, especially with calculated addresses or values.
+- Header include ordering. Place stdlib before local headers, blank-line separated.
 
 ```cpp
 #pragma once
 
 #include <memory>
 
+#include "something.h"
+
 class Bar;
+
+namespace {
+
+int helper()
+{
+    return 1;
+}
+
+}  // namespace
+
+namespace example {
 
 /**
 * Example class using repository conventions
@@ -43,9 +61,11 @@ public:
                 // loop body
                 total += i;
             }
+        } else {
+          // not enabled
         }
 
-        return total;
+        return total + helper();
     }
 
 private:
@@ -53,6 +73,8 @@ private:
 
     static constexpr int32_t kStart = 3;
 };
+
+}  // namespace example
 ```
 
 ## VHDL (.vhd)

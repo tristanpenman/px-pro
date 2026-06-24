@@ -1,14 +1,12 @@
 #include <algorithm>
 #include <fstream>
-
-#include "bus.h"
-
 #include <iostream>
 
+#include "bus.h"
 #include "ppu.h"
 
 Bus::Bus()
-  : ppu_(std::make_unique<PPU>())
+    : ppu_(std::make_unique<PPU>())
 {
     // nothing here
 }

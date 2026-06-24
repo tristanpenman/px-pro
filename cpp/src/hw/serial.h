@@ -5,8 +5,7 @@
 #include <string>
 #include <vector>
 
-namespace hw
-{
+namespace hw {
 
 class Serial
 {
@@ -14,8 +13,8 @@ public:
     Serial() = default;
     ~Serial();
 
-    Serial(const Serial&) = delete;
-    Serial& operator=(const Serial&) = delete;
+    Serial(const Serial &) = delete;
+    Serial &operator=(const Serial &) = delete;
 
     bool open(const std::string &device, uint32_t baudRate, std::string &error);
     void close();
@@ -34,4 +33,4 @@ private:
 #endif
 };
 
-}
+}  // namespace hw

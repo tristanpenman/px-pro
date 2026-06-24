@@ -5,34 +5,35 @@
 #include "ppu.h"
 
 namespace {
-    constexpr uint8_t kGreen = 0xFF;
 
-    void setPaletteColour1ToGreen(PPU& ppu)
-    {
-        ppu.write(PPU::kGraphicsBase + PPU::kPaletteBase + 1, 0x00);
-        ppu.write(PPU::kGraphicsBase + PPU::kPaletteBase + 2, 0x0F);
-    }
+constexpr uint8_t kGreen = 0xFF;
 
-    void fillTile1WithColour1(PPU& ppu)
-    {
-        for (uint32_t i = 0; i < PPU::kTileSide * PPU::kTileSide; ++i) {
-            ppu.write(PPU::kGraphicsBase + PPU::kTileData + PPU::kTileSide * PPU::kTileSide + i, 1);
-        }
-    }
+void setPaletteColour1ToGreen(PPU &ppu)
+{
+    ppu.write(PPU::kGraphicsBase + PPU::kPaletteBase + 1, 0x00);
+    ppu.write(PPU::kGraphicsBase + PPU::kPaletteBase + 2, 0x0F);
+}
 
-    void setTilemapEntry(PPU& ppu, const uint32_t x, const uint32_t y, const uint8_t tile)
-    {
-        ppu.write(PPU::kGraphicsBase + PPU::kTilemapBase + y * PPU::kTilemapWidth + x, tile);
-    }
-
-    void expectTopLeftPixelIsGreen(const PPU& ppu)
-    {
-        const auto buffer = ppu.rgbBuffer();
-        EXPECT_EQ(buffer[0], 0x00);
-        EXPECT_EQ(buffer[1], kGreen);
-        EXPECT_EQ(buffer[2], 0x00);
+void fillTile1WithColour1(PPU &ppu)
+{
+    for (uint32_t i = 0; i < PPU::kTileSide * PPU::kTileSide; ++i) {
+        ppu.write(PPU::kGraphicsBase + PPU::kTileData + PPU::kTileSide * PPU::kTileSide + i, 1);
     }
 }
+
+void setTilemapEntry(PPU &ppu, const uint32_t x, const uint32_t y, const uint8_t tile)
+{
+    ppu.write(PPU::kGraphicsBase + PPU::kTilemapBase + y * PPU::kTilemapWidth + x, tile);
+}
+
+void expectTopLeftPixelIsGreen(const PPU &ppu)
+{
+    const auto buffer = ppu.rgbBuffer();
+    EXPECT_EQ(buffer[0], 0x00);
+    EXPECT_EQ(buffer[1], kGreen);
+    EXPECT_EQ(buffer[2], 0x00);
+}
+}  // namespace
 
 TEST(PpuTest, ScrollRegistersAreMappedAtRegisterBase)
 {

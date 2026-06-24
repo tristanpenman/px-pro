@@ -1,7 +1,8 @@
-#include <cstdio>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <memory>
 #include <string>
 
 #include <GLFW/glfw3.h>
@@ -156,7 +157,7 @@ void generateDockLayout()
     ImGui::End();
 }
 
-} // namespace
+}  // namespace
 
 static void glfwErrorCallback(const int error, const char* description)
 {
@@ -326,7 +327,7 @@ void generateMemoryWindow(const char *name, const uint16_t baseAddr, const size_
     ImGui::End();
 }
 
-void generateStatusBar(const ImGuiIO& io)
+void generateStatusBar(const ImGuiIO &io)
 {
     ImGuiViewport* viewport = ImGui::GetMainViewport();
     if (!viewport) {

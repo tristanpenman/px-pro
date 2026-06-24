@@ -16,60 +16,60 @@
 
 namespace {
 #if defined(_WIN32)
-    std::string LastErrorString()
-    {
-        const auto error = GetLastError();
-        if (error == 0) {
-            return "unknown error";
-        }
-
-        LPSTR message = nullptr;
-        const auto size = FormatMessageA(
-            FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
-            nullptr,
-            error,
-            MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-            reinterpret_cast<LPSTR>(&message),
-            0,
-            nullptr);
-
-        std::string result = size > 0 ? std::string(message, size) : "unknown error";
-        LocalFree(message);
-        return result;
+std::string LastErrorString()
+{
+    const auto error = GetLastError();
+    if (error == 0) {
+        return "unknown error";
     }
 
-    std::string normalizeComPortName(const std::string &device)
-    {
-        if (device.rfind("\\\\.\\", 0) == 0) {
-            return device;
-        }
+    LPSTR message = nullptr;
+    const auto size = FormatMessageA(
+        FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+        nullptr,
+        error,
+        MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
+        reinterpret_cast<LPSTR>(&message),
+        0,
+        nullptr);
 
-        if (device.rfind("COM", 0) == 0 && device.size() > 4) {
-            return "\\\\.\\" + device;
-        }
-
-        return device;
-    }
-#else
-    speed_t BaudToSpeed(const uint32_t baudRate)
-    {
-        switch (baudRate) {
-            case 1200: return B1200;
-            case 2400: return B2400;
-            case 4800: return B4800;
-            case 9600: return B9600;
-            case 19200: return B19200;
-            case 38400: return B38400;
-            case 57600: return B57600;
-            case 115200: return B115200;
-            default: return B9600;
-        }
-    }
-#endif
+    std::string result = size > 0 ? std::string(message, size) : "unknown error";
+    LocalFree(message);
+    return result;
 }
 
-namespace hw
+std::string normalizeComPortName(const std::string &device)
 {
+    if (device.rfind("\\\\.\\", 0) == 0) {
+        return device;
+    }
+
+    if (device.rfind("COM", 0) == 0 && device.size() > 4) {
+        return "\\\\.\\" + device;
+    }
+
+    return device;
+}
+#else
+speed_t BaudToSpeed(const uint32_t baudRate)
+{
+    switch (baudRate) {
+        case 1200: return B1200;
+        case 2400: return B2400;
+        case 4800: return B4800;
+        case 9600: return B9600;
+        case 19200: return B19200;
+        case 38400: return B38400;
+        case 57600: return B57600;
+        case 115200: return B115200;
+        default: return B9600;
+    }
+}
+#endif
+
+}  // namespace
+
+namespace hw {
 
 Serial::~Serial()
 {
@@ -286,4 +286,4 @@ std::vector<uint8_t> Serial::readAvailable(const std::chrono::milliseconds quiet
     return bytes;
 }
 
-}
+}  // namespace hw

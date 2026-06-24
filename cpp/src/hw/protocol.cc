@@ -5,37 +5,39 @@
 #include <sstream>
 
 namespace {
-    std::string stripHexPrefix(const std::string &value)
-    {
-        if (value.size() > 2 && value[0] == '0' && (value[1] == 'x' || value[1] == 'X')) {
-            return value.substr(2);
-        }
 
-        return value;
+std::string stripHexPrefix(const std::string &value)
+{
+    if (value.size() > 2 && value[0] == '0' && (value[1] == 'x' || value[1] == 'X')) {
+        return value.substr(2);
     }
 
-    template<typename T>
-    std::optional<T> parseHex(const std::string &value, const uint32_t maxValue)
-    {
-        const auto stripped = stripHexPrefix(value);
-        if (stripped.empty()) {
-            return std::nullopt;
-        }
-
-        uint32_t parsed = 0;
-        const auto *begin = stripped.data();
-        const auto *end = stripped.data() + stripped.size();
-        const auto result = std::from_chars(begin, end, parsed, 16);
-        if (result.ec != std::errc() || result.ptr != end || parsed > maxValue) {
-            return std::nullopt;
-        }
-
-        return static_cast<T>(parsed);
-    }
+    return value;
 }
 
-namespace hw::protocol
+template<typename T>
+std::optional<T> parseHex(const std::string &value, const uint32_t maxValue)
 {
+    const auto stripped = stripHexPrefix(value);
+    if (stripped.empty()) {
+        return std::nullopt;
+    }
+
+    uint32_t parsed = 0;
+    const auto *begin = stripped.data();
+    const auto *end = stripped.data() + stripped.size();
+    const auto result = std::from_chars(begin, end, parsed, 16);
+    if (result.ec != std::errc() || result.ptr != end || parsed > maxValue) {
+        return std::nullopt;
+    }
+
+    return static_cast<T>(parsed);
+}
+
+}  // namespace
+
+namespace hw::protocol {
+
     std::string formatHexByte(const uint8_t value)
     {
         std::ostringstream out;
@@ -94,4 +96,4 @@ namespace hw::protocol
     {
         return "w " + formatHexWord(addr) + " " + formatHexByte(value);
     }
-}
+}  // namespace hw::protocol

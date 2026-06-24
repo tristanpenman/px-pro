@@ -6,7 +6,7 @@
 #include "bus.h"
 #include "cpu.h"
 
-std::vector<CPU::Instruction> CPU::s_lookup{
+std::vector<CPU::Instruction> CPU::lookup_{
     // row 0x0
     { "BRK", op<&CPU::BRK>(), addrMode<&CPU::IMM>(), 7 }, // 0x00
     { "ORA", op<&CPU::ORA>(), addrMode<&CPU::IZX>(), 6 }, // 0x01
@@ -267,18 +267,18 @@ std::vector<CPU::Instruction> CPU::s_lookup{
 };
 
 CPU::CPU(std::shared_ptr<Bus> bus)
-  : bus_(std::move(bus))
+    : bus_(std::move(bus))
 {
 }
 
 void CPU::reset()
 {
     // get address to set program counter to
-    constexpr uint16_t addrReset = 0xFFFC;
+    constexpr uint16_t kResetVector = 0xFFFC;
 
     // program counter (16 bits)
-    const uint16_t lo = bus_->read(addrReset + 0);
-    const uint16_t hi = bus_->read(addrReset + 1);
+    const uint16_t lo = bus_->read(kResetVector + 0);
+    const uint16_t hi = bus_->read(kResetVector + 1);
     pc_ = hi << 8 | lo;
 
     // reset general registers (8-bit)
@@ -306,13 +306,13 @@ void CPU::step()
         opcode_ = bus_->read(pc_++);
 
         // lookup instruction definition
-        if (opcode_ >= s_lookup.size()) {
+        if (opcode_ >= lookup_.size()) {
             std::stringstream ss;
             ss << "opcode 0x" << std::hex << static_cast<int>(opcode_) << " out of range";
             throw std::runtime_error(ss.str());
         }
 
-        const auto &instruction = s_lookup[opcode_];
+        const auto &instruction = lookup_[opcode_];
 
         if (!instruction.addrMode.invoke() || !instruction.operate.invoke()) {
             std::stringstream ss;
@@ -542,7 +542,7 @@ uint8_t CPU::ASL()
     setStatusFlag(kZero, (temp & 0x00FF) == 0x0000);
     setStatusFlag(kNegative, temp & 0x0080);
 
-    if (s_lookup[opcode_].addrMode.invoke() == &CPU::IMP) {
+    if (lookup_[opcode_].addrMode.invoke() == &CPU::IMP) {
         a_ = temp & 0x00FF;
     } else {
         bus_->write(addrAbs_, temp & 0x00FF);
@@ -822,7 +822,7 @@ uint8_t CPU::XXX()
 
 uint8_t CPU::fetch()
 {
-    if (s_lookup[opcode_].addrMode.invoke() != &CPU::IMP) {
+    if (lookup_[opcode_].addrMode.invoke() != &CPU::IMP) {
         fetched_ = bus_->read(addrAbs_);
     }
 
