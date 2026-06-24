@@ -35,13 +35,17 @@ set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(
     googletest
     GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG v1.17.0
+    # Latest master: Jun 23, 2026
+    # Addresses warnings while building with C++20 enabled
+    GIT_TAG 8b53336
 )
 FetchContent_MakeAvailable(googletest)
 
 # -----------------------------------------------------------------------------
 # GLFW
 # -----------------------------------------------------------------------------
+
+set(GLFW_BUILD_DOCS OFF CACHE BOOL "Build GLFW documentation" FORCE)
 
 if(UNIX AND NOT APPLE)
     find_program(WAYLAND_SCANNER_EXECUTABLE wayland-scanner)
