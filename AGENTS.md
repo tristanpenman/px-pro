@@ -4,13 +4,17 @@ This directory contains an emulator and VHDL code for a simplistic game console 
 
 ## Emulator
 
-The code for the emulator lives in the `cpp` directory. The root level CMakeLists.txt file can be used to build the project via the `px-pro` target.
+The code for the emulator lives in the `cpp` directory. The root level CMakeLists.txt file can be used to build the project via the `px-emu` target. The emulator should compile with no warnings.
 
-The emulator uses ImGui for the interface, but otherwise has minimal dependencies.
+The emulator uses the ImGui docking branch for the interface, and NFD for native file dialogs. Otherwise the project aims to have minimal dependencies.
 
 ### Tests
 
 The emulator includes a test suite, which should be updated to include tests for any non-GUI functionality. Run the tests by building the `px-tests` target. All tests should pass before a change can be considered complete.
+
+### Debugger
+
+The debugger is used to interact with the hardware implementation via serial. This is designed to compile on Windows, Linux and macOS.
 
 ## RTL
 
