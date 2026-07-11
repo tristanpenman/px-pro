@@ -118,8 +118,12 @@ begin
         cpu_ready_s <= '0';
         cpu_read_phase <= '0';
       elsif rw_n = '0' then
-        cpu_ready_s <= '1';
-        cpu_read_phase <= '0';
+        -- T65 ignores rdy during write cycles (really_rdy = Rdy or not WRn_i),
+        -- so the write completes in one clock regardless. Prime a wait state so
+        -- the read that follows stalls one cycle, giving the synchronous BRAM
+        -- time to latch the new address before its data is consumed.
+        cpu_ready_s <= '0';
+        cpu_read_phase <= '1';
       else
         cpu_ready_s <= cpu_read_phase;
         cpu_read_phase <= not cpu_read_phase;
