@@ -27,7 +27,7 @@ architecture rtl of px_pro is
 
   -- system signals
   signal clk_main : std_logic;
-  
+
   -- reset behaviour
   signal reset_n                : std_logic := '0';
   signal reset_count            : natural range 0 to RESET_HOLD_CYCLES := 0;
@@ -36,10 +36,10 @@ architecture rtl of px_pro is
   signal reset_vec_fffd_seen    : std_logic := '0';
 
   -- cpu signals
-  signal cpu_addr : std_logic_vector(15 downto 0);
-  signal cpu_di   : std_logic_vector(7 downto 0);
-  signal cpu_do   : std_logic_vector(7 downto 0);
-  signal cpu_rw_n    : std_logic;
+  signal cpu_addr    : std_logic_vector(15 downto 0);
+  signal cpu_di      : std_logic_vector(7 downto 0);
+  signal cpu_do      : std_logic_vector(7 downto 0);
+  signal cpu_rw_n    : std_logic; -- active low (low = write)
   signal cpu_ready_s : std_logic;
 
   -- ppu bus

@@ -48,21 +48,21 @@ architecture rtl of sys_bus is
     );
   end component;
 
-  signal ram_sel  : std_logic;
-  signal ppu_sel_s : std_logic;
-  signal rom_sel  : std_logic;
-  signal ram_we   : std_logic_vector(0 downto 0);
-  signal ram_data : std_logic_vector(7 downto 0);
-  signal rom_data : std_logic_vector(7 downto 0);
-  signal mux_addr : std_logic_vector(15 downto 0);
+  signal ram_sel     : std_logic;
+  signal ppu_sel_s   : std_logic;
+  signal rom_sel     : std_logic;
+  signal ram_we      : std_logic_vector(0 downto 0);
+  signal ram_data    : std_logic_vector(7 downto 0);
+  signal rom_data    : std_logic_vector(7 downto 0);
+  signal mux_addr    : std_logic_vector(15 downto 0);
   signal mux_data_in : std_logic_vector(7 downto 0);
-  signal mux_rw_n : std_logic;
-  signal mux_data : std_logic_vector(7 downto 0);
+  signal mux_rw_n    : std_logic; -- active low (low = write)
+  signal mux_data    : std_logic_vector(7 downto 0);
 
   -- debug
-  signal dbg_req_d       : std_logic := '0';
-  signal cpu_read_phase  : std_logic := '0';
-  signal cpu_ready_s     : std_logic := '0';
+  signal dbg_req_d      : std_logic := '0';
+  signal cpu_read_phase : std_logic := '0';
+  signal cpu_ready_s    : std_logic := '0';
 begin
   -- CPU owns bus when running. Debug can access memory only when halted.
   mux_addr <= dbg_mem_addr when (dbg_cpu_halted = '1' and (dbg_mem_rd = '1' or dbg_mem_wr = '1')) else addr;
