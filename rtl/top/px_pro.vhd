@@ -50,13 +50,14 @@ architecture rtl of px_pro is
   signal ppu_sel      : std_logic;
 
   -- cpu debug
-  signal dbg_cpu_run        : std_logic;
-  signal dbg_cpu_run_eff    : std_logic;
-  signal dbg_cpu_step       : std_logic;
-  signal dbg_cpu_halted     : std_logic;
-  signal dbg_cpu_halted_eff : std_logic;
-  signal dbg_cpu_pc         : std_logic_vector(15 downto 0);
-  signal dbg_cpu_status     : std_logic_vector(7 downto 0);
+  signal dbg_cpu_run         : std_logic;
+  signal dbg_cpu_run_eff     : std_logic;
+  signal dbg_cpu_step        : std_logic;
+  signal dbg_cpu_step_active : std_logic;
+  signal dbg_cpu_halted      : std_logic;
+  signal dbg_cpu_halted_eff  : std_logic;
+  signal dbg_cpu_pc          : std_logic_vector(15 downto 0);
+  signal dbg_cpu_status      : std_logic_vector(7 downto 0);
 
   -- mem debug
   signal dbg_mem_addr  : std_logic_vector(15 downto 0);
@@ -116,7 +117,11 @@ begin
   end process;
 
   dbg_cpu_run_eff <= dbg_cpu_run or reset_vector_force_run;
-  dbg_cpu_halted_eff <= dbg_cpu_halted and not reset_vector_force_run;
+  -- While a single step is in flight the bus must behave as if the CPU were
+  -- running: the ready generator keeps producing wait states and CPU writes
+  -- reach memory (sys_bus forces rw_n inactive whenever it sees halted).
+  dbg_cpu_halted_eff <= dbg_cpu_halted and not reset_vector_force_run
+                        and not dbg_cpu_step_active;
 
   u_clock : clock_divider
     port map (
@@ -148,17 +153,18 @@ begin
 
   u_cpu: entity work.cpu_core
     port map(
-      addr     => cpu_addr,
-      clk      => clk_main,
-      data_in  => cpu_di,
-      data_out => cpu_do,
-      dbg_run  => dbg_cpu_run_eff,
-      dbg_step => dbg_cpu_step,
-      rdy      => cpu_ready_s,
-      reset_n  => reset_n,
-      rw_n     => cpu_rw_n,
-      status   => dbg_cpu_status,
-      pc       => dbg_cpu_pc
+      addr            => cpu_addr,
+      clk             => clk_main,
+      data_in         => cpu_di,
+      data_out        => cpu_do,
+      dbg_run         => dbg_cpu_run_eff,
+      dbg_step        => dbg_cpu_step,
+      dbg_step_active => dbg_cpu_step_active,
+      rdy             => cpu_ready_s,
+      reset_n         => reset_n,
+      rw_n            => cpu_rw_n,
+      status          => dbg_cpu_status,
+      pc              => dbg_cpu_pc
     );
 
   u_ppu: entity work.ppu_core
