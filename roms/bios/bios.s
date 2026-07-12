@@ -18,8 +18,8 @@
 ;                 00 = reset started / init not complete
 ;                 01 = init complete (success)
 ;
-; $4000..$4002 : first two packed PPU palette entries
-;                 entry 0 = red, entry 1 = green
+; $4000..$4004 : first three packed PPU palette entries
+;                 entry 0 = red, entry 1 = green, entry 2 = blue
 ;
 BANNER_DEST = $0300
 BANNER_LEN  = 32
@@ -44,6 +44,10 @@ reset:
         sta PAL_BASE + 1
         lda #$0F             ; Palette entry 1: green (RGB $0F0).
         sta PAL_BASE + 2
+        lda #$0F             ; Palette entry 2: blue (RGB $00F).
+        sta PAL_BASE + 3
+        lda #$00
+        sta PAL_BASE + 4
 
         ldx #$FF             ; X <- $FF
         txs                  ; SP <- X, so stack starts at top of page $01 (6502 convention).
