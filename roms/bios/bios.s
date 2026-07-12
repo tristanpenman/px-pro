@@ -40,7 +40,7 @@ reset:
 
         lda #$00             ; Palette entry 0: red (RGB $F00).
         sta PAL_BASE + 0
-        lda #$FF             ; Low nibble completes entry 0, high nibble starts entry 1.
+        lda #$0F             ; Low nibble completes entry 0, high nibble starts entry 1.
         sta PAL_BASE + 1
         lda #$0F             ; Palette entry 1: green (RGB $0F0).
         sta PAL_BASE + 2

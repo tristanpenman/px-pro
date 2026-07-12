@@ -34,8 +34,10 @@ architecture rtl of ppu_core is
   type palette_ram_t is array (0 to palette_len - 1) of std_logic_vector(7 downto 0);
 
   signal palette_ram : palette_ram_t := (others => (others => '0'));
+  -- signal palette_colour_0 : std_logic_vector(11 downto 0);
   signal palette_colour_1 : std_logic_vector(11 downto 0);
   signal palette_colour_2 : std_logic_vector(11 downto 0);
+  -- signal palette_colour_3 : std_logic_vector(11 downto 0);
 
   signal line_buffer_read_index        : std_logic_vector(8 downto 0);
   signal line_buffer_write_pixel       : std_logic_vector(11 downto 0);
@@ -50,8 +52,10 @@ architecture rtl of ppu_core is
   signal scroll_y : std_logic_vector(7 downto 0) := (others => '0');
 begin
   ppu_mem_data <= (others => '0');
+  --palette_colour_0 <= palette_ram(1)(3 downto 0) & palette_ram(0);
   palette_colour_1 <= palette_ram(2) & palette_ram(1)(7 downto 4);
   palette_colour_2 <= palette_ram(4)(3 downto 0) & palette_ram(3);
+  --palette_colour_2 <= palette_ram(5) & palette_ram(4)(7 downto 4);
 
   do_bus_read: process(bus_addr, scroll_x, scroll_y, palette_ram)
     variable palette_offset : integer;
