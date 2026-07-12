@@ -59,7 +59,7 @@ architecture rtl of debug_ctrl is
     CMD_TX_N0_ACCEPT
   );
 
-  signal run_s                : std_logic := '0'; -- start paused by default
+  signal run_s                : std_logic := '1';
   signal boot_phase           : natural range 0 to 3 := 0;
   signal boot_gap_count       : natural range 0 to BOOT_GAP_CYCLES := 0;
   signal mem_cmd_state        : mem_cmd_state_t := CMD_IDLE;
