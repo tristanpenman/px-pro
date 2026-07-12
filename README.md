@@ -113,7 +113,7 @@ Both the emulator and FPGA need a ROM in order to do anything interesting. These
 A path to a ROM file can be provided as an argument to the `px-pro` emulator:
 
 ```bash
-px-pro <rom-path>
+px-pro --bios <rom-path>
 ```
 
 For the FPGA, ROMs must be currently be baked in via a .coe file.
