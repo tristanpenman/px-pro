@@ -28,9 +28,9 @@
 ;   2. reading a palette index from that tile's 8x8 = 64-byte block,
 ;   3. unpacking a 12-bit RGB colour from the packed 16-colour palette.
 ;
-; $4000..$400F : palette - 16 colours packed at 12 bits each
-; $4010..$480F : tilemap - 64 x 32 tile ids (visible area is 40 x 28)
-; $4810..      : tile data - 256 tiles of 8x8 palette indices (64 bytes each)
+; $4000..$4017 : palette - 16 colours packed at 12 bits each
+; $4018..$4817 : tilemap - 64 x 32 tile ids (visible area is 40 x 28)
+; $4818..      : tile data - 128 tiles of 8x8 palette indices (64 bytes each)
 ; $2000        : X scroll register, 0..192 pixels
 ; $2001        : Y scroll register, 0..32 pixels
 ;
@@ -42,8 +42,8 @@
 ; for clarity.
 ;
 PAL_BASE      = $4000
-TILEMAP_BASE  = $4010
-TILEDATA_BASE = $4810           ; tile id 0 lives here; tile id 1 at +$40
+TILEMAP_BASE  = $4018
+TILEDATA_BASE = $4818           ; tile id 0 lives here; tile id 1 at +$40
 SCROLL_X_REG  = $2000
 SCROLL_Y_REG  = $2001
 
@@ -163,9 +163,9 @@ init_palette:
         sta PAL_BASE + 1
         lda #$00
         sta PAL_BASE + 2
-        lda #$00
+        lda #$F0             ; yellow: low colour byte
         sta PAL_BASE + 3
-        lda #$FF             ; yellow: red+green nibbles
+        lda #$0F             ; yellow: high colour nibble
         sta PAL_BASE + 4
         rts
 
