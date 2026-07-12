@@ -5,6 +5,23 @@
 
 PPU::PPU() = default;
 
+namespace {
+
+uint16_t unpackPaletteEntry(const uint8_t *palette, const uint8_t entryIndex)
+{
+    const uint32_t byteIndex = entryIndex * 3 / 2;
+
+    if ((entryIndex & 1U) == 0) {
+        return static_cast<uint16_t>(palette[byteIndex]) |
+               static_cast<uint16_t>(palette[byteIndex + 1] & 0x0F) << 8;
+    }
+
+    return static_cast<uint16_t>(palette[byteIndex] >> 4) |
+           static_cast<uint16_t>(palette[byteIndex + 1]) << 4;
+}
+
+}  // namespace
+
 uint8_t PPU::read(const uint32_t addr) const
 {
     if (addr >= kRegisterBase && addr < kRegisterEnd) {
@@ -54,16 +71,7 @@ std::array<uint8_t, PPU::kFramebufferWidth * PPU::kFramebufferHeight * 3> PPU::r
             const auto tileIndex = data_[kTilemapBase + tileIndexY * kTilemapWidth + tileIndexX];
             const auto tileEntry = data_[kTileData + tileIndex * kTileSide * kTileSide + tilePxY * kTileSide + tilePxX];
 
-            // palette entry
-            const auto palIndex = tileEntry * 3 / 2;
-            const auto palEntry0 = data_[kPaletteBase + (palIndex & 0x0F)];
-            const auto palEntry1 = data_[kPaletteBase + (palIndex & 0x0F) + 1];
-
-            // position actual palette entry depends on whether this is an odd or even index
-            const auto isEvenIndex = (palIndex & 1U) == 0;
-            const uint16_t pixel12 = isEvenIndex ?
-                static_cast<uint16_t>(palEntry0) | static_cast<uint16_t>(palEntry1) << 8 :
-                static_cast<uint16_t>(palEntry0 >> 4) | static_cast<uint16_t>(palEntry1) << 4;
+            const uint16_t pixel12 = unpackPaletteEntry(&data_[kPaletteBase], tileEntry);
 
             // convert to 24-bit RGB
             const auto r = static_cast<uint8_t>((pixel12 >> 8 & 0x0F) * 17);
