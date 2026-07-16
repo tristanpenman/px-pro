@@ -518,3 +518,67 @@ TEST_F(CpuTest, OpcodeHarnessSupportsTableDrivenCases)
         runOpcodeTestCase(testCase);
     }
 }
+
+TEST_F(CpuTest, StxStoresXRegister)
+{
+    const auto status = static_cast<uint8_t>(CPU::kUnused | CPU::kCarry | CPU::kNegative);
+    std::vector<OpcodeTestCase> cases = {
+        {
+            .name = "STX $20",
+            .opcode = { 0x86, 0x20 },
+            .preCpu = { .x = 0x42, .status = status },
+            .postCpu = { .pc = kProgramStart + 2, .status = status },
+            .postMemory = { { .addr = 0x0020, .value = 0x42 } },
+        },
+        {
+            .name = "STX $20,Y",
+            .opcode = { 0x96, 0x20 },
+            .preCpu = { .x = 0xA5, .y = 0x03, .status = status },
+            .postCpu = { .pc = kProgramStart + 2, .status = status },
+            .postMemory = { { .addr = 0x0023, .value = 0xA5 } },
+        },
+        {
+            .name = "STX $0345",
+            .opcode = { 0x8E, 0x45, 0x03 },
+            .preCpu = { .x = 0x7E, .status = status },
+            .postCpu = { .pc = kProgramStart + 3, .status = status },
+            .postMemory = { { .addr = 0x0345, .value = 0x7E } },
+        },
+    };
+
+    for (const auto &testCase : cases) {
+        runOpcodeTestCase(testCase);
+    }
+}
+
+TEST_F(CpuTest, StyStoresYRegister)
+{
+    const auto status = static_cast<uint8_t>(CPU::kUnused | CPU::kZero | CPU::kOverflow);
+    std::vector<OpcodeTestCase> cases = {
+        {
+            .name = "STY $30",
+            .opcode = { 0x84, 0x30 },
+            .preCpu = { .y = 0x24, .status = status },
+            .postCpu = { .pc = kProgramStart + 2, .status = status },
+            .postMemory = { { .addr = 0x0030, .value = 0x24 } },
+        },
+        {
+            .name = "STY $30,X",
+            .opcode = { 0x94, 0x30 },
+            .preCpu = { .x = 0x04, .y = 0x5A, .status = status },
+            .postCpu = { .pc = kProgramStart + 2, .status = status },
+            .postMemory = { { .addr = 0x0034, .value = 0x5A } },
+        },
+        {
+            .name = "STY $0456",
+            .opcode = { 0x8C, 0x56, 0x04 },
+            .preCpu = { .y = 0xC3, .status = status },
+            .postCpu = { .pc = kProgramStart + 3, .status = status },
+            .postMemory = { { .addr = 0x0456, .value = 0xC3 } },
+        },
+    };
+
+    for (const auto &testCase : cases) {
+        runOpcodeTestCase(testCase);
+    }
+}

@@ -26,8 +26,6 @@ This list reflects instructions declared in `cpp/src/cpu.h` but not implemented 
 - SBC - Subtract with Carry
 - SEC - Set Carry Flag
 - SED - Set Decimal Flag
-- STX - Store X Register
-- STY - Store Y Register
 - TAY - Transfer Accumulator to Y
 - TSX - Transfer Stack Pointer to X
 - TXA - Transfer X to Accumulator

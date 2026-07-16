@@ -126,29 +126,29 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
     {},
     {},
-    {},
+    { "STY", op<&CPU::STY>(), addrMode<&CPU::ZP0>(), 3 }, // 0x84
     { "STA", op<&CPU::STA>(), addrMode<&CPU::ZP0>(), 3 }, // 0x85
+    { "STX", op<&CPU::STX>(), addrMode<&CPU::ZP0>(), 3 }, // 0x86
     {},
     {},
     {},
     {},
     {},
-    {},
-    {},
+    { "STY", op<&CPU::STY>(), addrMode<&CPU::ABS>(), 4 }, // 0x8C
     { "STA", op<&CPU::STA>(), addrMode<&CPU::ABS>(), 4 }, // 0x8D
-    {},
+    { "STX", op<&CPU::STX>(), addrMode<&CPU::ABS>(), 4 }, // 0x8E
     {},
 
     // row 0x9
-    {},
+    {}, // 0x90
     { "STA", op<&CPU::STA>(), addrMode<&CPU::IZY>(), 6 }, // 0x91
-    {},
-    {},
-    {},
-    {},
-    {},
-    {},
-    {},
+    {}, // 0x92
+    {}, // 0x93
+    { "STY", op<&CPU::STY>(), addrMode<&CPU::ZPX>(), 4 }, // 0x94
+    {}, // 0x95
+    { "STX", op<&CPU::STX>(), addrMode<&CPU::ZPY>(), 4 }, // 0x96
+    {}, // 0x97
+    {}, // 0x98
     { "STA", op<&CPU::STA>(), addrMode<&CPU::ABY>(), 5 }, // 0x99
     { "TXS", op<&CPU::TXS>(), addrMode<&CPU::IMP>(), 2 }, // 0x9A
     {},
@@ -796,6 +796,18 @@ uint8_t CPU::SEI()
 uint8_t CPU::STA()
 {
     bus_->write(addrAbs_, a_);
+    return 0;
+}
+
+uint8_t CPU::STX()
+{
+    bus_->write(addrAbs_, x_);
+    return 0;
+}
+
+uint8_t CPU::STY()
+{
+    bus_->write(addrAbs_, y_);
     return 0;
 }
 
