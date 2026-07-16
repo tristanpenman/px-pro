@@ -16,7 +16,7 @@
 
 namespace {
 #if defined(_WIN32)
-std::string LastErrorString()
+std::string lastErrorString()
 {
     const auto error = GetLastError();
     if (error == 0) {
@@ -51,7 +51,7 @@ std::string normalizeComPortName(const std::string &device)
     return device;
 }
 #else
-speed_t BaudToSpeed(const uint32_t baudRate)
+speed_t baudToSpeed(const uint32_t baudRate)
 {
     switch (baudRate) {
         case 1200: return B1200;
@@ -93,14 +93,14 @@ bool Serial::open(const std::string &device, const uint32_t baudRate, std::strin
 
     if (handle_ == INVALID_HANDLE_VALUE) {
         handle_ = nullptr;
-        error = "failed to open " + device + ": " + LastErrorString();
+        error = "failed to open " + device + ": " + lastErrorString();
         return false;
     }
 
     DCB dcb = {};
     dcb.DCBlength = sizeof(dcb);
     if (!GetCommState(handle_, &dcb)) {
-        error = "failed to read serial settings: " + LastErrorString();
+        error = "failed to read serial settings: " + lastErrorString();
         close();
         return false;
     }
@@ -117,7 +117,7 @@ bool Serial::open(const std::string &device, const uint32_t baudRate, std::strin
     dcb.fInX = FALSE;
 
     if (!SetCommState(handle_, &dcb)) {
-        error = "failed to configure serial settings: " + LastErrorString();
+        error = "failed to configure serial settings: " + lastErrorString();
         close();
         return false;
     }
@@ -146,8 +146,8 @@ bool Serial::open(const std::string &device, const uint32_t baudRate, std::strin
     }
 
     cfmakeraw(&tty);
-    cfsetispeed(&tty, BaudToSpeed(baudRate));
-    cfsetospeed(&tty, BaudToSpeed(baudRate));
+    cfsetispeed(&tty, baudToSpeed(baudRate));
+    cfsetospeed(&tty, baudToSpeed(baudRate));
     tty.c_cflag |= CLOCAL | CREAD;
     tty.c_cflag &= ~CRTSCTS;
     tty.c_cflag &= ~PARENB;
@@ -198,7 +198,7 @@ bool Serial::write(const std::string &data, std::string &error)
 #if defined(_WIN32)
     DWORD written = 0;
     if (!WriteFile(handle_, data.data(), static_cast<DWORD>(data.size()), &written, nullptr) || written != data.size()) {
-        error = "serial write failed: " + LastErrorString();
+        error = "serial write failed: " + lastErrorString();
         return false;
     }
 
@@ -230,7 +230,7 @@ bool Serial::readByte(uint8_t &value, const std::chrono::milliseconds timeout, s
     while (std::chrono::steady_clock::now() < deadline) {
         DWORD readCount = 0;
         if (!ReadFile(handle_, &value, 1, &readCount, nullptr)) {
-            error = "serial read failed: " + LastErrorString();
+            error = "serial read failed: " + lastErrorString();
             return false;
         }
 
