@@ -17,8 +17,8 @@
 #include "cpu.h"
 #include "ppu.h"
 
-extern std::shared_ptr<Bus> bus;
-extern std::shared_ptr<CPU> cpu;
+extern std::shared_ptr<Bus> g_bus;
+extern std::shared_ptr<CPU> g_cpu;
 
 namespace {
 
@@ -29,26 +29,33 @@ constexpr const char* kMemoryWindowName = "Raw Memory";
 constexpr const char* kFramebufferWindowName = "Framebuffer";
 constexpr const char* kCpuWindowName = "CPU Status";
 
-int stepCount = 0;
-bool halted = false;
-bool running = false;
-bool fileDialogAvailable = false;
-std::string errorMessage;
-std::string statusMessage;
+struct WindowState
+{
+    int stepCount = 0;
+    bool halted = false;
+    bool running = false;
+    bool fileDialogAvailable = false;
+    bool dockInitialized = false;
+    GLuint framebufferTexture = 0;
+    std::string errorMessage;
+    std::string statusMessage;
+};
+
+WindowState g_windowState;
 
 void resetCpuState()
 {
-    cpu->reset();
-    running = false;
-    stepCount = 0;
-    halted = false;
-    errorMessage.clear();
+    g_cpu->reset();
+    g_windowState.running = false;
+    g_windowState.stepCount = 0;
+    g_windowState.halted = false;
+    g_windowState.errorMessage.clear();
 }
 
 void openRom()
 {
-    if (!fileDialogAvailable) {
-        statusMessage = "File chooser is not available";
+    if (!g_windowState.fileDialogAvailable) {
+        g_windowState.statusMessage = "File chooser is not available";
         return;
     }
 
@@ -66,18 +73,19 @@ void openRom()
 
     if (result != NFD_OKAY) {
         const char* error = NFD_GetError();
-        statusMessage = std::string("Failed to open file chooser: ") + (error ? error : "unknown error");
+        g_windowState.statusMessage =
+            std::string("Failed to open file chooser: ") + (error ? error : "unknown error");
         return;
     }
 
     const std::string romPath(path);
     NFD_FreePathU8(path);
 
-    if (bus->load(romPath)) {
+    if (g_bus->load(romPath)) {
         resetCpuState();
-        statusMessage = "Loaded ROM: " + romPath;
+        g_windowState.statusMessage = "Loaded ROM: " + romPath;
     } else {
-        statusMessage = "Failed to load ROM: " + romPath;
+        g_windowState.statusMessage = "Failed to load ROM: " + romPath;
     }
 }
 
@@ -85,7 +93,7 @@ void generateMainMenuBar()
 {
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
-            if (ImGui::MenuItem("Open ROM", nullptr, false, fileDialogAvailable)) {
+            if (ImGui::MenuItem("Open ROM", nullptr, false, g_windowState.fileDialogAvailable)) {
                 openRom();
             }
             ImGui::EndMenu();
@@ -119,9 +127,9 @@ void generateDockLayout()
     const ImGuiID dockId = ImGui::GetID("MainDock");
     ImGui::DockSpace(dockId, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
 
-    static bool initialized = false;
-    if (!initialized) {
-        initialized = true;
+    // Dock initialization is persistent application UI state.
+    if (!g_windowState.dockInitialized) {
+        g_windowState.dockInitialized = true;
 
         ImGui::DockBuilderRemoveNode(dockId);
         ImGui::DockBuilderAddNode(dockId, ImGuiDockNodeFlags_DockSpace);
@@ -136,7 +144,12 @@ void generateDockLayout()
 
         // Left side: disassembly (top) + resizable raw memory (bottom)
         ImGuiID memoryNode = leftNode;
-        const ImGuiID disassemblyNode = ImGui::DockBuilderSplitNode(memoryNode, ImGuiDir_Up, 0.62f, nullptr, &memoryNode);
+        const ImGuiID disassemblyNode = ImGui::DockBuilderSplitNode(
+            memoryNode,
+            ImGuiDir_Up,
+            0.62f,
+            nullptr,
+            &memoryNode);
 
         // Right side: framebuffer (top) + CPU status (bottom)
         ImGuiID cpuNode = rightNode;
@@ -169,43 +182,43 @@ void generateCpuWindow()
     ImGui::Begin(kCpuWindowName);
 
     bool disabled = false;
-    if (halted) {
+    if (g_windowState.halted) {
         ImGui::BeginDisabled();
         disabled = true;
     }
 
     if (ImGui::Button("Step")) {
         try {
-            cpu->step();
-            stepCount++;
+            g_cpu->step();
+            g_windowState.stepCount++;
         } catch (const std::exception& ex) {
-            halted = true;
-            errorMessage = ex.what();
+            g_windowState.halted = true;
+            g_windowState.errorMessage = ex.what();
         } catch (...) {
-            halted = true;
-            errorMessage = "Unknown error while processing instruction";
+            g_windowState.halted = true;
+            g_windowState.errorMessage = "Unknown error while processing instruction";
         }
     }
 
     ImGui::SameLine();
 
-    if (ImGui::Button(running ? "Stop" : "Run")) {
-        running = !running;
+    if (ImGui::Button(g_windowState.running ? "Stop" : "Run")) {
+        g_windowState.running = !g_windowState.running;
     }
 
-    if (running && !halted) {
+    if (g_windowState.running && !g_windowState.halted) {
         try {
             constexpr int kRunStepsPerFrame = 1000;
             for (int i = 0; i < kRunStepsPerFrame; ++i) {
-                cpu->step();
+                g_cpu->step();
             }
-            stepCount += kRunStepsPerFrame;
+            g_windowState.stepCount += kRunStepsPerFrame;
         } catch (const std::exception& ex) {
-            halted = true;
-            errorMessage = ex.what();
+            g_windowState.halted = true;
+            g_windowState.errorMessage = ex.what();
         } catch (...) {
-            halted = true;
-            errorMessage = "Unknown error while processing instruction";
+            g_windowState.halted = true;
+            g_windowState.errorMessage = "Unknown error while processing instruction";
         }
     }
 
@@ -219,12 +232,12 @@ void generateCpuWindow()
         resetCpuState();
     }
 
-    ImGui::Text("stepCount = %d", stepCount);
+    ImGui::Text("stepCount = %d", g_windowState.stepCount);
 
-    if (halted) {
+    if (g_windowState.halted) {
         ImGui::Spacing();
         ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.45f, 1.0f), "CPU halted due to exception");
-        ImGui::TextWrapped("Error: %s", errorMessage.c_str());
+        ImGui::TextWrapped("Error: %s", g_windowState.errorMessage.c_str());
         ImGui::TextWrapped("Reset the CPU to continue.");
     }
 
@@ -233,11 +246,11 @@ void generateCpuWindow()
         ImGui::SetCursorPosY(posY + 15.0f);
 
         // registers
-        ImGui::Text("pc = %04x", cpu->getRegPC());
-        ImGui::Text("sp = %02x", cpu->getRegSP());
-        ImGui::Text("a = %02x", cpu->getRegA());
-        ImGui::Text("x = %02x", cpu->getRegX());
-        ImGui::Text("y = %02x", cpu->getRegY());
+        ImGui::Text("pc = %04x", g_cpu->getRegPC());
+        ImGui::Text("sp = %02x", g_cpu->getRegSP());
+        ImGui::Text("a = %02x", g_cpu->getRegA());
+        ImGui::Text("x = %02x", g_cpu->getRegX());
+        ImGui::Text("y = %02x", g_cpu->getRegY());
     }
 
     {
@@ -245,14 +258,14 @@ void generateCpuWindow()
         ImGui::SetCursorPosY(posY + 15.0f);
 
         // status
-        ImGui::Text("C = %d", cpu->getStatus() & CPU::kCarry ? 1 : 0);
-        ImGui::Text("Z = %d", cpu->getStatus() & CPU::kZero ? 1 : 0);
-        ImGui::Text("I = %d", cpu->getStatus() & CPU::kInterruptDisable ? 1 : 0);
-        ImGui::Text("D = %d", cpu->getStatus() & CPU::kDecimal ? 1 : 0);
-        ImGui::Text("B = %d", cpu->getStatus() & CPU::kBreak ? 1 : 0);
-        ImGui::Text("1 = %d", cpu->getStatus() & CPU::kUnused ? 1 : 0);
-        ImGui::Text("V = %d", cpu->getStatus() & CPU::kOverflow ? 1 : 0);
-        ImGui::Text("N = %d", cpu->getStatus() & CPU::kNegative ? 1 : 0);
+        ImGui::Text("C = %d", g_cpu->getStatus() & CPU::kCarry ? 1 : 0);
+        ImGui::Text("Z = %d", g_cpu->getStatus() & CPU::kZero ? 1 : 0);
+        ImGui::Text("I = %d", g_cpu->getStatus() & CPU::kInterruptDisable ? 1 : 0);
+        ImGui::Text("D = %d", g_cpu->getStatus() & CPU::kDecimal ? 1 : 0);
+        ImGui::Text("B = %d", g_cpu->getStatus() & CPU::kBreak ? 1 : 0);
+        ImGui::Text("1 = %d", g_cpu->getStatus() & CPU::kUnused ? 1 : 0);
+        ImGui::Text("V = %d", g_cpu->getStatus() & CPU::kOverflow ? 1 : 0);
+        ImGui::Text("N = %d", g_cpu->getStatus() & CPU::kNegative ? 1 : 0);
     }
 
     ImGui::End();
@@ -264,7 +277,7 @@ void generateDisassemblyWindow()
     ImGui::Text("PC-centric listing (approximate disassembly)");
     ImGui::Separator();
 
-    const uint16_t pc = cpu->getRegPC();
+    const uint16_t pc = g_cpu->getRegPC();
     constexpr uint16_t kLinesBefore = 24;
     constexpr uint16_t kLinesAfter = 64;
     const auto start = static_cast<uint16_t>(pc - kLinesBefore);
@@ -272,7 +285,7 @@ void generateDisassemblyWindow()
 
     if (ImGui::BeginChild("disassemblyScrollRegion", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar)) {
         for (uint16_t addr = start; addr != end; ++addr) {
-            const uint8_t opcode = bus->read(addr);
+            const uint8_t opcode = g_bus->read(addr);
 
             if (addr == pc) {
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.85f, 1.0f, 1.0f));
@@ -288,7 +301,7 @@ void generateDisassemblyWindow()
     ImGui::End();
 }
 
-void generateMemoryWindow(const char *name, const uint16_t baseAddr, const size_t byteCount)
+void generateMemoryWindow(const char* name, const uint16_t baseAddr, const size_t byteCount)
 {
     ImGui::Begin(name);
     ImGui::Text("Range: %04X - %04X", baseAddr, static_cast<uint16_t>(baseAddr + byteCount - 1));
@@ -314,7 +327,7 @@ void generateMemoryWindow(const char *name, const uint16_t baseAddr, const size_
                 }
 
                 const auto addr = static_cast<uint16_t>(baseAddr + index);
-                const uint8_t value = bus->read(addr);
+                const uint8_t value = g_bus->read(addr);
 
                 ImGui::Text("%02X", value);
                 if (col < kBytesPerRow - 1) {
@@ -327,7 +340,7 @@ void generateMemoryWindow(const char *name, const uint16_t baseAddr, const size_
     ImGui::End();
 }
 
-void generateStatusBar(const ImGuiIO &io)
+void generateStatusBar(const ImGuiIO& io)
 {
     ImGuiViewport* viewport = ImGui::GetMainViewport();
     if (!viewport) {
@@ -340,11 +353,16 @@ void generateStatusBar(const ImGuiIO &io)
         | ImGuiWindowFlags_NoSavedSettings
         | ImGuiWindowFlags_NoNavFocus;
 
-    if (ImGui::BeginViewportSideBar("##MainStatusBar", viewport, ImGuiDir_Down, ImGui::GetFrameHeight() * 1.5f, kFlags)) {
+    if (ImGui::BeginViewportSideBar(
+            "##MainStatusBar",
+            viewport,
+            ImGuiDir_Down,
+            ImGui::GetFrameHeight() * 1.5f,
+            kFlags)) {
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
-        if (!statusMessage.empty()) {
+        if (!g_windowState.statusMessage.empty()) {
             ImGui::SameLine();
-            ImGui::TextUnformatted(statusMessage.c_str());
+            ImGui::TextUnformatted(g_windowState.statusMessage.c_str());
         }
         ImGui::End();
     }
@@ -352,18 +370,16 @@ void generateStatusBar(const ImGuiIO &io)
 
 void generateFramebufferWindow()
 {
-    static GLuint texture = 0;
+    const auto rgbData = g_bus->ppu().rgbBuffer();
 
-    const auto rgbData = bus->ppu().rgbBuffer();
-
-    if (texture == 0) {
-        glGenTextures(1, &texture);
-        glBindTexture(GL_TEXTURE_2D, texture);
+    if (g_windowState.framebufferTexture == 0) {
+        glGenTextures(1, &g_windowState.framebufferTexture);
+        glBindTexture(GL_TEXTURE_2D, g_windowState.framebufferTexture);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
-        glBindTexture(GL_TEXTURE_2D, texture);
+        glBindTexture(GL_TEXTURE_2D, g_windowState.framebufferTexture);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glTexImage2D(
             GL_TEXTURE_2D,
@@ -376,7 +392,7 @@ void generateFramebufferWindow()
             GL_UNSIGNED_BYTE,
             rgbData.data());
     } else {
-        glBindTexture(GL_TEXTURE_2D, texture);
+        glBindTexture(GL_TEXTURE_2D, g_windowState.framebufferTexture);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glTexSubImage2D(
             GL_TEXTURE_2D,
@@ -398,7 +414,7 @@ void generateFramebufferWindow()
     constexpr ImVec2 kSize(
         static_cast<float>(PPU::kFramebufferWidth) * kDisplayScale,
         static_cast<float>(PPU::kFramebufferHeight) * kDisplayScale);
-    ImGui::Image(texture, kSize);
+    ImGui::Image(g_windowState.framebufferTexture, kSize);
     ImGui::End();
 }
 
@@ -445,10 +461,11 @@ int mainWindow()
     ImGui_ImplOpenGL2_Init();
 
     if (NFD_Init() == NFD_OKAY) {
-        fileDialogAvailable = true;
+        g_windowState.fileDialogAvailable = true;
     } else {
         const char* error = NFD_GetError();
-        statusMessage = std::string("Failed to initialize file chooser: ") + (error ? error : "unknown error");
+        g_windowState.statusMessage =
+            std::string("Failed to initialize file chooser: ") + (error ? error : "unknown error");
     }
 
     // ---------------------------------------------------------
@@ -493,7 +510,7 @@ int mainWindow()
 
     ImGui_ImplOpenGL2_Shutdown();
     ImGui_ImplGlfw_Shutdown();
-    if (fileDialogAvailable) {
+    if (g_windowState.fileDialogAvailable) {
         NFD_Quit();
     }
     ImGui::DestroyContext();

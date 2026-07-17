@@ -7,7 +7,7 @@ PPU::PPU() = default;
 
 namespace {
 
-uint16_t unpackPaletteEntry(const uint8_t *palette, const uint8_t entryIndex)
+uint16_t unpackPaletteEntry(const uint8_t* palette, const uint8_t entryIndex)
 {
     const uint32_t byteIndex = entryIndex * 3 / 2;
 

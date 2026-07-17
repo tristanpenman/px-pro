@@ -1,10 +1,11 @@
+#include "cpu.h"
+
 #include <iostream>
-#include <stdexcept>
 #include <sstream>
+#include <stdexcept>
 #include <utility>
 
 #include "bus.h"
-#include "cpu.h"
 
 std::vector<CPU::Instruction> CPU::lookup_{
     // row 0x0
@@ -312,7 +313,7 @@ void CPU::step()
             throw std::runtime_error(ss.str());
         }
 
-        const auto &instruction = lookup_[opcode_];
+        const auto& instruction = lookup_[opcode_];
 
         if (!instruction.addrMode.invoke() || !instruction.operate.invoke()) {
             std::stringstream ss;

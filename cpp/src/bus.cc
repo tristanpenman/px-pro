@@ -1,15 +1,17 @@
+#include "bus.h"
+
 #include <algorithm>
 #include <fstream>
 #include <iostream>
 
-#include "bus.h"
 #include "ppu.h"
 
 Bus::Bus()
     : ppu_(std::make_unique<PPU>())
 {
-    // nothing here
 }
+
+Bus::~Bus() = default;
 
 uint8_t Bus::read(const uint16_t addr) const
 {
@@ -42,13 +44,13 @@ uint8_t Bus::read(const uint16_t addr) const
 
 void Bus::write(const uint16_t addr, const uint8_t value)
 {
-    // system memory
+    // System memory
     if (addr <= 0x07FF) {
         ram_[addr] = value;
         return;
     }
 
-    // Ppu memory
+    // PPU memory
     if (addr >= 0x2000 && addr <= 0x2FFF) {
         ppu_->write(addr, value);
         return;
@@ -65,7 +67,7 @@ void Bus::write(const uint16_t addr, const uint8_t value)
         return;
     }
 
-    // irq vector
+    // IRQ vector
     if (addr >= 0xFFFE && addr <= 0xFFFF) {
         irq_[addr - 0xFFFE] = value;
         return;
@@ -74,7 +76,7 @@ void Bus::write(const uint16_t addr, const uint8_t value)
     std::cout << "Write out of range: " << addr << std::endl;
 }
 
-bool Bus::load(const std::string &path)
+bool Bus::load(const std::string& path)
 {
     std::ifstream fs(path, std::ios::binary);
     if (!fs.good()) {

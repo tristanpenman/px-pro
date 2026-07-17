@@ -40,7 +40,7 @@ void printUsage()
                 << "  px-debug --port COM4 --rom game.bin --load-address 8000 --run\n";
 }
 
-std::vector<std::string> split(const std::string &line)
+std::vector<std::string> split(const std::string& line)
 {
     std::istringstream in(line);
     std::vector<std::string> args;
@@ -52,7 +52,7 @@ std::vector<std::string> split(const std::string &line)
     return args;
 }
 
-std::optional<uint32_t> parseDecimal(const std::string &value)
+std::optional<uint32_t> parseDecimal(const std::string& value)
 {
     uint32_t parsed = 0;
     for (const auto ch : value) {
@@ -66,7 +66,7 @@ std::optional<uint32_t> parseDecimal(const std::string &value)
     return parsed;
 }
 
-bool parseOptions(const int argc, char *argv[], Options &options)
+bool parseOptions(const int argc, char* argv[], Options& options)
 {
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -113,7 +113,7 @@ bool parseOptions(const int argc, char *argv[], Options &options)
     return true;
 }
 
-std::string bytesToPrintable(const std::vector<uint8_t> &bytes)
+std::string bytesToPrintable(const std::vector<uint8_t>& bytes)
 {
     std::string result;
     for (const auto byte : bytes) {
@@ -127,7 +127,7 @@ std::string bytesToPrintable(const std::vector<uint8_t> &bytes)
     return result;
 }
 
-bool sendCommand(hw::Serial &serial, const std::string &command)
+bool sendCommand(hw::Serial& serial, const std::string& command)
 {
     std::string error;
     if (!serial.write(command, error)) {
@@ -138,7 +138,7 @@ bool sendCommand(hw::Serial &serial, const std::string &command)
     return true;
 }
 
-std::optional<std::string> readResponse(hw::Serial &serial, const size_t length)
+std::optional<std::string> readResponse(hw::Serial& serial, const size_t length)
 {
     std::string response;
     std::string error;
@@ -160,7 +160,7 @@ std::optional<std::string> readResponse(hw::Serial &serial, const size_t length)
     return response;
 }
 
-bool expectAck(hw::Serial &serial, const std::string &command, const char ack)
+bool expectAck(hw::Serial& serial, const std::string& command, const char ack)
 {
     serial.readAvailable(std::chrono::milliseconds(5));
     if (!sendCommand(serial, command)) {
@@ -180,7 +180,7 @@ bool expectAck(hw::Serial &serial, const std::string &command, const char ack)
     return true;
 }
 
-std::optional<uint8_t> readMemoryByte(hw::Serial &serial, const uint16_t addr)
+std::optional<uint8_t> readMemoryByte(hw::Serial& serial, const uint16_t addr)
 {
     serial.readAvailable(std::chrono::milliseconds(5));
     if (!sendCommand(serial, Protocol::readMemoryCommand(addr))) {
@@ -201,12 +201,12 @@ std::optional<uint8_t> readMemoryByte(hw::Serial &serial, const uint16_t addr)
     return *value;
 }
 
-bool writeMemoryByte(hw::Serial &serial, const uint16_t addr, const uint8_t value)
+bool writeMemoryByte(hw::Serial& serial, const uint16_t addr, const uint8_t value)
 {
     return expectAck(serial, Protocol::writeMemoryCommand(addr, value), 'W');
 }
 
-bool dumpMemory(hw::Serial &serial, const uint16_t start, const uint16_t count)
+bool dumpMemory(hw::Serial& serial, const uint16_t start, const uint16_t count)
 {
     for (uint32_t offset = 0; offset < count; offset += 16) {
         const auto lineAddr = static_cast<uint16_t>(start + offset);
@@ -231,7 +231,7 @@ bool dumpMemory(hw::Serial &serial, const uint16_t start, const uint16_t count)
     return true;
 }
 
-std::optional<std::vector<uint8_t>> readFile(const std::string &path)
+std::optional<std::vector<uint8_t>> readFile(const std::string& path)
 {
     std::ifstream file(path, std::ios::binary);
     if (!file) {
@@ -244,7 +244,7 @@ std::optional<std::vector<uint8_t>> readFile(const std::string &path)
         std::istreambuf_iterator<char>());
 }
 
-bool loadFile(hw::Serial &serial, const std::string &path, const uint16_t addr)
+bool loadFile(hw::Serial& serial, const std::string& path, const uint16_t addr)
 {
     const auto bytes = readFile(path);
     if (!bytes.has_value()) {
@@ -295,9 +295,9 @@ void printHelp()
                 << "  quit | exit                Leave the debugger\n";
 }
 
-bool handleLine(hw::Serial &serial, const std::vector<std::string> &args)
+bool handleLine(hw::Serial& serial, const std::vector<std::string>& args)
 {
-    const auto &cmd = args[0];
+    const auto& cmd = args[0];
 
     if (cmd == "help" || cmd == "?") {
         printHelp();
@@ -366,7 +366,9 @@ bool handleLine(hw::Serial &serial, const std::vector<std::string> &args)
             return true;
         }
 
-        const auto addr = args.size() == 3 ? Protocol::parseHexWord(args[2]) : std::optional<uint16_t>(kDefaultLoadAddress);
+        const auto addr = args.size() == 3
+            ? Protocol::parseHexWord(args[2])
+            : std::optional<uint16_t>(kDefaultLoadAddress);
         if (!addr.has_value()) {
             std::cerr << "Invalid load address\n";
             return true;
@@ -386,7 +388,7 @@ bool handleLine(hw::Serial &serial, const std::vector<std::string> &args)
 
 }  // namespace
 
-int main(const int argc, char *argv[])
+int main(const int argc, char* argv[])
 {
     Options options;
     if (!parseOptions(argc, argv, options)) {

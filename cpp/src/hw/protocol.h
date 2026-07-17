@@ -9,8 +9,8 @@ namespace hw::protocol {
 std::string formatHexByte(uint8_t value);
 std::string formatHexWord(uint16_t value);
 
-std::optional<uint8_t> parseHexByte(const std::string &value);
-std::optional<uint16_t> parseHexWord(const std::string &value);
+std::optional<uint8_t> parseHexByte(const std::string& value);
+std::optional<uint16_t> parseHexWord(const std::string& value);
 
 std::string haltCommand();
 std::string runCommand();

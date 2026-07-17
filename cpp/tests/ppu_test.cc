@@ -11,13 +11,13 @@ constexpr uint8_t kRed = 0xFF;
 constexpr uint8_t kGreen = 0xFF;
 constexpr uint8_t kYellow = 0xFF;
 
-void setPaletteColour1ToGreen(PPU &ppu)
+void setPaletteColour1ToGreen(PPU& ppu)
 {
     ppu.write(PPU::kGraphicsBase + PPU::kPaletteBase + 1, 0x00);
     ppu.write(PPU::kGraphicsBase + PPU::kPaletteBase + 2, 0x0F);
 }
 
-void fillTileWithColour(PPU &ppu, const uint8_t tile, const uint8_t colour)
+void fillTileWithColour(PPU& ppu, const uint8_t tile, const uint8_t colour)
 {
     for (uint32_t i = 0; i < PPU::kTileSide * PPU::kTileSide; ++i) {
         ppu.write(
@@ -26,17 +26,17 @@ void fillTileWithColour(PPU &ppu, const uint8_t tile, const uint8_t colour)
     }
 }
 
-void fillTile1WithColour1(PPU &ppu)
+void fillTile1WithColour1(PPU& ppu)
 {
     fillTileWithColour(ppu, 1, 1);
 }
 
-void setTilemapEntry(PPU &ppu, const uint32_t x, const uint32_t y, const uint8_t tile)
+void setTilemapEntry(PPU& ppu, const uint32_t x, const uint32_t y, const uint8_t tile)
 {
     ppu.write(PPU::kGraphicsBase + PPU::kTilemapBase + y * PPU::kTilemapWidth + x, tile);
 }
 
-void expectTopLeftPixel(const PPU &ppu, const uint8_t r, const uint8_t g, const uint8_t b)
+void expectTopLeftPixel(const PPU& ppu, const uint8_t r, const uint8_t g, const uint8_t b)
 {
     const auto buffer = ppu.rgbBuffer();
     EXPECT_EQ(buffer[0], r);
@@ -44,10 +44,11 @@ void expectTopLeftPixel(const PPU &ppu, const uint8_t r, const uint8_t g, const 
     EXPECT_EQ(buffer[2], b);
 }
 
-void expectTopLeftPixelIsGreen(const PPU &ppu)
+void expectTopLeftPixelIsGreen(const PPU& ppu)
 {
     expectTopLeftPixel(ppu, kBlack, kGreen, kBlack);
 }
+
 }  // namespace
 
 TEST(PpuTest, ScrollRegistersAreMappedAtRegisterBase)

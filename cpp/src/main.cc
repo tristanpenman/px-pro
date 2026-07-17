@@ -7,10 +7,10 @@
 #include "cpu.h"
 #include "window.h"
 
-auto bus = std::make_shared<Bus>();
-auto cpu = std::make_shared<CPU>(bus);
+auto g_bus = std::make_shared<Bus>();
+auto g_cpu = std::make_shared<CPU>(g_bus);
 
-int main(const int argc, char *argv[])
+int main(const int argc, char* argv[])
 {
     std::string biosPath;
 
@@ -23,10 +23,10 @@ int main(const int argc, char *argv[])
 
     if (!biosPath.empty()) {
         std::cout << "Loading " << biosPath << std::endl;
-        bus->load(biosPath);
+        g_bus->load(biosPath);
     }
 
-    cpu->reset();
+    g_cpu->reset();
 
     return mainWindow();
 }

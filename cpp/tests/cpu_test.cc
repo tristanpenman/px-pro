@@ -51,7 +51,7 @@ protected:
         cpu_ = std::make_unique<CPU>(bus_);
     }
 
-    void writeProgram(const uint16_t start, const std::vector<uint8_t> &program)
+    void writeProgram(const uint16_t start, const std::vector<uint8_t>& program)
     {
         uint16_t addr = start;
         for (const auto byte : program) {
@@ -78,7 +78,7 @@ protected:
         cpu_->step();
     }
 
-    void applyCpuState(const CpuState &state)
+    void applyCpuState(const CpuState& state)
     {
         if (state.a.has_value()) {
             cpu_->setRegA(*state.a);
@@ -101,7 +101,7 @@ protected:
         }
     }
 
-    void expectCpuState(const CpuState &state) const
+    void expectCpuState(const CpuState& state) const
     {
         if (state.a.has_value()) {
             EXPECT_EQ(cpu_->getRegA(), *state.a);
@@ -128,21 +128,21 @@ protected:
         }
     }
 
-    void writeMemory(const std::vector<MemoryCell> &cells)
+    void writeMemory(const std::vector<MemoryCell>& cells)
     {
         for (const auto &[addr, value] : cells) {
             bus_->write(addr, value);
         }
     }
 
-    void expectMemory(const std::vector<MemoryCell> &cells) const
+    void expectMemory(const std::vector<MemoryCell>& cells) const
     {
         for (const auto &[addr, value] : cells) {
             EXPECT_EQ(bus_->read(addr), value);
         }
     }
 
-    void runOpcodeTestCase(const OpcodeTestCase &testCase)
+    void runOpcodeTestCase(const OpcodeTestCase& testCase)
     {
         setResetVector(kProgramStart);
         writeProgram(kProgramStart, testCase.opcode);
@@ -514,7 +514,7 @@ TEST_F(CpuTest, OpcodeHarnessSupportsTableDrivenCases)
         },
     };
 
-    for (const auto &testCase : cases) {
+    for (const auto& testCase : cases) {
         runOpcodeTestCase(testCase);
     }
 }
@@ -546,7 +546,7 @@ TEST_F(CpuTest, StxStoresXRegister)
         },
     };
 
-    for (const auto &testCase : cases) {
+    for (const auto& testCase : cases) {
         runOpcodeTestCase(testCase);
     }
 }
@@ -578,7 +578,7 @@ TEST_F(CpuTest, StyStoresYRegister)
         },
     };
 
-    for (const auto &testCase : cases) {
+    for (const auto& testCase : cases) {
         runOpcodeTestCase(testCase);
     }
 }
