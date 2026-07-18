@@ -328,7 +328,8 @@ void CPU::step()
         bool extraCycle = (this->*instruction.addrMode.invoke())();
 
         // execute instruction
-        extraCycle &= (this->*instruction.operate.invoke())();
+	const bool operationExtraCycle = (this->*instruction.operate.invoke())();
+        extraCycle &= operationExtraCycle;
 
         if (extraCycle) {
             cycles_++;
