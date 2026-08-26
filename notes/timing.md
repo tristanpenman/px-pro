@@ -16,44 +16,45 @@ This clock is suitable for the 800 by 525 VGA raster:
 25.142857 MHz ÷ (800 × 525) = approximately 59.86 Hz
 ```
 
-The intended CPU rate is 4 MHz. The ratio between the video and CPU rates is therefore:
+The CPU advances once every six main-clock cycles. Its rate is therefore:
 
 ```text
-25.142857 MHz ÷ 4 MHz = 44/7
+25.142857 MHz ÷ 6 = approximately 4.190476 MHz
 ```
 
-Equivalently, there are 44 video clocks for every seven CPU cycles.
+This is approximately 4.76 percent faster than 4 MHz, but gives every CPU cycle
+the same duration and makes the CPU-to-video ratio exactly 1:6.
 
 For comparison, an NTSC NES uses a 21.477272 MHz master clock. Its PPU dot rate is approximately 5.369318 MHz and its CPU rate is approximately 1.789773 MHz, giving three PPU dots per CPU cycle. PX Pro does not need to reproduce this relationship unless NES-compatible raster timing becomes a design goal.
 
 ## RTL clocks
 
-The PPU, VGA output, system bus, block RAM, UART, and debugger should continue to use the 25.142857 MHz `clk_main` clock. Reducing `clk_main` to 4 MHz would break VGA timing and require changes to UART timing.
+The PPU, VGA output, system bus, block RAM, UART, and debugger should continue to use the 25.142857 MHz `clk_main` clock. Reducing `clk_main` to the CPU rate would break VGA timing and require changes to UART timing.
 
 The CPU should also receive `clk_main`, but its state should advance only when a CPU clock-enable is asserted. This avoids introducing another physical clock domain and the associated synchronization logic.
 
-Because the desired ratio is exactly 7/44, a phase accumulator can generate seven CPU enables every 44 main clocks:
+Because the desired ratio is exactly 1/6, a modulo-six counter can generate one CPU enable every six main clocks:
 
 ```vhdl
-signal cpu_phase_s : integer range 0 to 43 := 0;
-signal cpu_ce_s    : std_logic := '0';
+signal cpu_div_s : integer range 0 to 5 := 0;
+signal cpu_ce_s  : std_logic := '0';
 
 process(clk_main)
 begin
   if rising_edge(clk_main) then
     cpu_ce_s <= '0';
 
-    if cpu_phase_s >= 37 then
-      cpu_phase_s <= cpu_phase_s - 37; -- phase + 7 - 44
+    if cpu_div_s = 5 then
+      cpu_div_s <= 0;
       cpu_ce_s <= '1';
     else
-      cpu_phase_s <= cpu_phase_s + 7;
+      cpu_div_s <= cpu_div_s + 1;
     end if;
   end if;
 end process;
 ```
 
-The enable intervals alternate between six and seven main clocks. This introduces no separate clock domain and produces an exact long-term CPU rate of 4 MHz.
+The enable interval is always six main clocks. This introduces no separate clock domain and produces a CPU rate of approximately 4.190476 MHz.
 
 The T65 `Enable` input should combine this signal with debugger run and step control:
 
@@ -61,9 +62,9 @@ The T65 `Enable` input should combine this signal with debugger run and step con
 enable_s <= cpu_ce_s and (dbg_run or dbg_step or step_pending_s);
 ```
 
-Debug stepping must remain pending until a CPU-enabled cycle actually completes. CPU writes should also become one-clock strobes qualified by `cpu_ce_s`; otherwise a T65 write state remains asserted for six or seven main clocks. Debugger memory writes should remain independent of `cpu_ce_s`.
+Debug stepping must remain pending until a CPU-enabled cycle actually completes. CPU writes should also become one-clock strobes qualified by `cpu_ce_s`; otherwise a T65 write state remains asserted for six main clocks. Debugger memory writes should remain independent of `cpu_ce_s`.
 
-The current alternating `cpu_ready` generation should be revisited as part of this change. With six or seven `clk_main` edges between CPU advances, synchronous block RAM normally has enough time to produce read data before the following CPU cycle. Retaining the existing read wait states would reduce effective CPU throughput below the intended rate.
+The current alternating `cpu_ready` generation should be revisited as part of this change. With six `clk_main` edges between CPU advances, synchronous block RAM normally has enough time to produce read data before the following CPU cycle. Retaining the existing read wait states would reduce effective CPU throughput below the intended rate.
 
 The resulting RTL clock structure is:
 
@@ -74,7 +75,7 @@ The resulting RTL clock structure is:
                     |
                     +-- PPU and VGA: every clock
                     +-- UART, debugger, bus and RAM: every clock
-                    +-- CPU: enabled seven times per 44 clocks
+                    +-- CPU: enabled once per six clocks
 ```
 
 Running the PPU at the VGA pixel rate keeps the design simple and provides substantial rendering bandwidth. It does, however, make raster timing specific to PX Pro rather than NES-compatible. If a separate logical PPU rate is required later, the PPU state machine can use another clock-enable while the VGA counters and line-buffer output continue advancing on every `clk_main` edge.
@@ -83,7 +84,7 @@ Running the PPU at the VGA pixel rate keeps the design simple and provides subst
 
 The emulator should use elapsed time from `std::chrono::steady_clock`. It should not create a thread for each emulated clock or sleep for individual cycles.
 
-The existing `CPU::step()` method accounts for one CPU cycle. A 4 MHz accumulator can therefore determine how many times it must be called during each pass through the UI loop:
+The existing `CPU::step()` method accounts for one CPU cycle. An accumulator using the rounded CPU frequency can therefore determine how many times it must be called during each pass through the UI loop:
 
 ```cpp
 class Machine
@@ -91,7 +92,7 @@ class Machine
 public:
     void runFor(std::chrono::nanoseconds elapsed)
     {
-        constexpr std::int64_t kCpuFrequency = 4'000'000;
+        constexpr std::int64_t kCpuFrequency = 4'190'476;
         constexpr std::int64_t kNanosecondsPerSecond = 1'000'000'000;
 
         cpuTimeRemainder_ += elapsed.count() * kCpuFrequency;
@@ -112,16 +113,16 @@ private:
 };
 ```
 
-At a 60 Hz UI refresh rate, this normally executes approximately 66,667 CPU cycles per frame. The remainder prevents fractional cycles from being lost over time.
+At a 60 Hz UI refresh rate, this normally executes approximately 69,841 CPU cycles per frame. The remainder prevents fractional cycles from being lost over time. Rounding the exact repeating rate of 4,190,476.190476 Hz to an integer loses less than one CPU cycle every five seconds. A future raster-accurate scheduler should instead use the exact 1:6 relationship.
 
-The timing origin should be reset when execution starts after a pause. The scheduler should also limit catch-up after a breakpoint, window drag, or system suspension so that a large elapsed interval does not freeze the UI. For example, it could accept at most 100 ms of elapsed time in one update, corresponding to 400,000 CPU cycles.
+The timing origin should be reset when execution starts after a pause. The scheduler should also limit catch-up after a breakpoint, window drag, or system suspension so that a large elapsed interval does not freeze the UI. For example, it could accept at most 100 ms of elapsed time in one update, corresponding to approximately 419,048 CPU cycles.
 
 The framebuffer should continue to be generated once per UI frame. The current PPU is not a clocked state machine: it produces an image directly from memory, so invoking it at 25.142857 MHz would provide no additional accuracy.
 
 The initial emulator model is therefore:
 
 ```text
-CPU execution:     4 MHz
+CPU execution:     approximately 4.190476 MHz
 PPU memory access: immediate
 Framebuffer:       generated once per UI frame
 VGA raster:        not simulated
@@ -133,7 +134,7 @@ If raster position later becomes visible to software, the emulator can schedule 
 
 ```text
 PPU/VGA tick: every 7 virtual time units
-CPU tick:     every 44 virtual time units
+CPU tick:     every 42 virtual time units
 ```
 
 A cycle-ordered scheduler can then select whichever component has the next event:
@@ -159,7 +160,7 @@ public:
     }
 
 private:
-    static constexpr std::uint64_t kCpuPeriod = 44;
+    static constexpr std::uint64_t kCpuPeriod = 42;
     static constexpr std::uint64_t kVideoPeriod = 7;
 
     std::uint64_t emulatedTime_ = 0;
@@ -196,11 +197,11 @@ This change affects the top level, CPU wrapper, system bus, and reset-vector sta
 
 ### Generate the CPU enable at the top level
 
-The top-level module should own the frequency relationship because it already owns the PLL and distributes `clk_main`. Add `cpu_phase_s` and `cpu_ce_s` alongside the existing system signals in `px_pro.vhd`, and reset the phase while `reset_n` is low:
+The top-level module should own the frequency relationship because it already owns the PLL and distributes `clk_main`. Add `cpu_div_s` and `cpu_ce_s` alongside the existing system signals in `px_pro.vhd`, and reset the divider while `reset_n` is low:
 
 ```vhdl
-signal cpu_phase_s : integer range 0 to 43 := 0;
-signal cpu_ce_s    : std_logic := '0';
+signal cpu_div_s : integer range 0 to 5 := 0;
+signal cpu_ce_s  : std_logic := '0';
 
 process(clk_main)
 begin
@@ -208,18 +209,18 @@ begin
     cpu_ce_s <= '0';
 
     if reset_n = '0' then
-      cpu_phase_s <= 0;
-    elsif cpu_phase_s >= 37 then
-      cpu_phase_s <= cpu_phase_s - 37;
+      cpu_div_s <= 0;
+    elsif cpu_div_s = 5 then
+      cpu_div_s <= 0;
       cpu_ce_s <= '1';
     else
-      cpu_phase_s <= cpu_phase_s + 7;
+      cpu_div_s <= cpu_div_s + 1;
     end if;
   end if;
 end process;
 ```
 
-Resetting the phase is not required to obtain the correct average frequency, but it makes the first CPU edge and all subsequent simulations deterministic. `cpu_ce_s` must remain a one-`clk_main`-cycle pulse and must not be routed through a clock buffer or used in `rising_edge(cpu_ce_s)`.
+Resetting the divider is not required to obtain the correct average frequency, but it makes the first CPU edge and all subsequent simulations deterministic. `cpu_ce_s` must remain a one-`clk_main`-cycle pulse and must not be routed through a clock buffer or used in `rising_edge(cpu_ce_s)`.
 
 Pass the enable explicitly to both the CPU wrapper and system bus:
 
@@ -239,7 +240,7 @@ u_bus: entity work.sys_bus
   );
 ```
 
-Giving the signal a dedicated port makes the bus-transfer boundary visible and avoids duplicating phase accumulators in different modules.
+Giving the signal a dedicated port makes the bus-transfer boundary visible and avoids duplicating divider counters in different modules.
 
 ### Apply the enable to the T65
 
@@ -286,9 +287,9 @@ following clocks:      block RAM output remains stable
 CPU-enable edge N + 1: T65 consumes the stable read data
 ```
 
-There are either six or seven `clk_main` periods between the two CPU-enable edges. A one-cycle synchronous block RAM therefore has ample time to return data, and normal CPU reads need no alternating wait state. `cpu_ready` can remain asserted for ordinary CPU operation.
+There are six `clk_main` periods between the two CPU-enable edges. A one-cycle synchronous block RAM therefore has ample time to return data, and normal CPU reads need no alternating wait state. `cpu_ready` can remain asserted for ordinary CPU operation.
 
-If a slower peripheral is introduced later, it can deassert `cpu_ready` until its result is valid. A scheduled CPU enable for which `cpu_ready` is low still represents a 4 MHz CPU clock with a wait state: the T65 observes the edge but does not complete the bus cycle. The next `cpu_ce` retries the same transfer.
+If a slower peripheral is introduced later, it can deassert `cpu_ready` until its result is valid. A scheduled CPU enable for which `cpu_ready` is low still represents a CPU clock with a wait state: the T65 observes the edge but does not complete the bus cycle. The next `cpu_ce` retries the same transfer.
 
 Debugger reads are separate transactions on `clk_main` and should retain their existing request/ready handshake. Removing CPU read wait states must not turn `dbg_mem_ready` into a combinational response, because the block RAM used by the debugger remains synchronous.
 
@@ -357,20 +358,30 @@ If a future logical PPU state machine needs a rate different from the VGA pixel 
 
 The UART frequency generics should remain set to the actual `clk_main` rate. Since the PLL output does not change, their current baud-rate calculation is unaffected. The debugger controller also remains on `clk_main`, allowing it to receive commands and inspect memory while the CPU is halted or waiting for its next enable.
 
-Run/step controls cross no clock domain because the debugger, phase accumulator, and CPU wrapper all use `clk_main`. They still need pulse-versus-level behavior to be explicit, but they do not require asynchronous synchronizers.
+Run/step controls cross no clock domain because the debugger, divider counter, and CPU wrapper all use `clk_main`. They still need pulse-versus-level behavior to be explicit, but they do not require asynchronous synchronizers.
+
+### Stability considerations
+
+The divide-by-six enable does not create a second clock domain. The T65, bus, RAM, debugger, PPU, and VGA remain clocked by `clk_main`; `cpu_ce_s` is ordinary synchronous data sampled on the same rising edge. Consequently, the divider introduces no clock-domain crossing, clock skew, or metastability risk. The uniform six-clock interval also removes the one-main-clock variation that a 7/44 phase accumulator would have introduced.
+
+The higher CPU rate does reduce the time available for each CPU bus cycle compared with a 4 MHz implementation, but six `clk_main` periods are still approximately 239 ns. This is ample for the existing one-cycle synchronous block RAM. Timing closure must still be checked for the combinational path from RAM or peripheral read data through the bus multiplexer to the T65 input, because `cpu_ce_s` does not relax the FPGA timing constraint automatically: all synchronous paths are still analysed against the approximately 39.8 ns `clk_main` period.
+
+Functional instability is more likely to come from incorrect enable qualification than from the selected frequency. In particular, CPU writes must be single-`clk_main`-cycle strobes, step requests must remain pending until an enabled cycle completes, and reset-vector progress must only be recorded on completed enabled reads. External asynchronous inputs still require synchronization to `clk_main`; the CPU divider does not change that requirement.
+
+Software that relies on CPU cycle counts will run approximately 4.76 percent faster than it would at 4 MHz. The emulator, documentation, and any timer or baud-rate calculations based on CPU cycles must use the new rate. UART timing is unaffected because it remains derived from `clk_main`.
 
 ### Verify the RTL timing
 
 The timing change should be accompanied by simulation checks covering the frequency relationship and bus behavior. At minimum, verify that:
 
-- Exactly seven `cpu_ce_s` pulses occur in every 44 `clk_main` cycles after reset.
-- The gap between consecutive CPU enables is always six or seven main clocks.
+- Exactly one `cpu_ce_s` pulse occurs in every six `clk_main` cycles after reset.
+- The gap between consecutive CPU enables is always six main clocks.
 - T65 address and register state change only on enabled, completed CPU cycles.
 - Each CPU write produces exactly one RAM or PPU write strobe.
 - Debugger memory reads and writes still complete while the CPU is halted.
 - A debugger step arriving between CPU enables is retained and completes exactly one T65 bus cycle.
 - Reset force-run remains active through completed reads of both `$FFFC` and `$FFFD`.
 - VGA horizontal and vertical totals remain 800 and 525 clocks respectively.
-- UART baud timing remains derived from 25.142857 MHz rather than 4 MHz.
+- UART baud timing remains derived from 25.142857 MHz rather than the CPU rate.
 
 After simulation, build the ISE project with `scripts/rtl.sh` and confirm that the generated timing report still constrains `clk_main` as the real clock. `cpu_ce_s` should appear as ordinary synchronous data, not as a derived clock. Hardware flashing and visual verification should only be performed when explicitly requested.
