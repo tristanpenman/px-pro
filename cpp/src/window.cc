@@ -1,6 +1,6 @@
-#include <cstdint>
+#include "window.h"
+
 #include <cstdio>
-#include <cstdlib>
 #include <exception>
 #include <string>
 
@@ -25,10 +25,10 @@ namespace {
 
 constexpr ImVec4 kClearColor(0.1f, 0.18f, 0.24f, 1.00f);
 
-constexpr const char* kDisassemblyWindowName = "Disassembly";
-constexpr const char* kMemoryWindowName = "Raw Memory";
-constexpr const char* kFramebufferWindowName = "Framebuffer";
-constexpr const char* kCpuWindowName = "CPU Status";
+constexpr auto kDisassemblyWindowName = "Disassembly";
+constexpr auto kMemoryWindowName = "Raw Memory";
+constexpr auto kFramebufferWindowName = "Framebuffer";
+constexpr auto kCpuWindowName = "CPU Status";
 
 struct WindowState
 {
@@ -172,9 +172,7 @@ void generateDockLayout()
     ImGui::End();
 }
 
-}  // namespace
-
-static void glfwErrorCallback(const int error, const char* description)
+void glfwErrorCallback(const int error, const char* description)
 {
     std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }
@@ -363,7 +361,8 @@ void generateStatusBar(const ImGuiIO& io)
             viewport,
             ImGuiDir_Down,
             ImGui::GetFrameHeight() * 1.5f,
-            kFlags)) {
+            kFlags))
+    {
         ImGui::Text("Application average %.3f ms/frame (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
         if (!g_windowState.statusMessage.empty()) {
             ImGui::SameLine();
@@ -422,6 +421,8 @@ void generateFramebufferWindow()
     ImGui::Image(g_windowState.framebufferTexture, kSize);
     ImGui::End();
 }
+
+}  // namespace
 
 int mainWindow()
 {
