@@ -17,9 +17,9 @@
 #include "machine.h"
 #include "ppu.h"
 
-extern Bus g_bus;
-extern CPU g_cpu;
-extern Machine g_machine;
+Bus g_bus;
+CPU g_cpu(g_bus);
+Machine g_machine(g_cpu);
 
 namespace {
 

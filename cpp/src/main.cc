@@ -7,10 +7,6 @@
 #include "machine.h"
 #include "window.h"
 
-Bus g_bus;
-CPU g_cpu(g_bus);
-Machine g_machine(g_cpu);
-
 int main(const int argc, char* argv[])
 {
     std::string biosPath;
