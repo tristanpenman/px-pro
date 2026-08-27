@@ -2,7 +2,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
-#include <memory>
 #include <string>
 
 #include <GLFW/glfw3.h>
@@ -15,10 +14,12 @@
 
 #include "bus.h"
 #include "cpu.h"
+#include "machine.h"
 #include "ppu.h"
 
-extern std::shared_ptr<Bus> g_bus;
-extern std::shared_ptr<CPU> g_cpu;
+extern Bus g_bus;
+extern CPU g_cpu;
+extern Machine g_machine;
 
 namespace {
 
@@ -31,7 +32,7 @@ constexpr const char* kCpuWindowName = "CPU Status";
 
 struct WindowState
 {
-    int stepCount = 0;
+    std::uint64_t cycleCount = 0;
     bool halted = false;
     bool running = false;
     bool fileDialogAvailable = false;
@@ -45,9 +46,10 @@ WindowState g_windowState;
 
 void resetCpuState()
 {
-    g_cpu->reset();
+    g_cpu.reset();
+    g_machine.resetTiming();
     g_windowState.running = false;
-    g_windowState.stepCount = 0;
+    g_windowState.cycleCount = 0;
     g_windowState.halted = false;
     g_windowState.errorMessage.clear();
 }
@@ -81,7 +83,7 @@ void openRom()
     const std::string romPath(path);
     NFD_FreePathU8(path);
 
-    if (g_bus->load(romPath)) {
+    if (g_bus.load(romPath)) {
         resetCpuState();
         g_windowState.statusMessage = "Loaded ROM: " + romPath;
     } else {
@@ -189,8 +191,8 @@ void generateCpuWindow()
 
     if (ImGui::Button("Step")) {
         try {
-            g_cpu->step();
-            g_windowState.stepCount++;
+            g_cpu.step();
+            g_windowState.cycleCount++;
         } catch (const std::exception& ex) {
             g_windowState.halted = true;
             g_windowState.errorMessage = ex.what();
@@ -204,20 +206,23 @@ void generateCpuWindow()
 
     if (ImGui::Button(g_windowState.running ? "Stop" : "Run")) {
         g_windowState.running = !g_windowState.running;
+        if (g_windowState.running) {
+            g_machine.start(Machine::Clock::now());
+        } else {
+            g_machine.stop();
+        }
     }
 
     if (g_windowState.running && !g_windowState.halted) {
         try {
-            constexpr int kRunStepsPerFrame = 1000;
-            for (int i = 0; i < kRunStepsPerFrame; ++i) {
-                g_cpu->step();
-            }
-            g_windowState.stepCount += kRunStepsPerFrame;
+            g_windowState.cycleCount += static_cast<std::uint64_t>(g_machine.update(Machine::Clock::now()));
         } catch (const std::exception& ex) {
             g_windowState.halted = true;
+            g_machine.stop();
             g_windowState.errorMessage = ex.what();
         } catch (...) {
             g_windowState.halted = true;
+            g_machine.stop();
             g_windowState.errorMessage = "Unknown error while processing instruction";
         }
     }
@@ -232,7 +237,7 @@ void generateCpuWindow()
         resetCpuState();
     }
 
-    ImGui::Text("stepCount = %d", g_windowState.stepCount);
+    ImGui::Text("cycleCount = %llu", static_cast<unsigned long long>(g_windowState.cycleCount));
 
     if (g_windowState.halted) {
         ImGui::Spacing();
@@ -246,11 +251,11 @@ void generateCpuWindow()
         ImGui::SetCursorPosY(posY + 15.0f);
 
         // registers
-        ImGui::Text("pc = %04x", g_cpu->getRegPC());
-        ImGui::Text("sp = %02x", g_cpu->getRegSP());
-        ImGui::Text("a = %02x", g_cpu->getRegA());
-        ImGui::Text("x = %02x", g_cpu->getRegX());
-        ImGui::Text("y = %02x", g_cpu->getRegY());
+        ImGui::Text("pc = %04x", g_cpu.getRegPC());
+        ImGui::Text("sp = %02x", g_cpu.getRegSP());
+        ImGui::Text("a = %02x", g_cpu.getRegA());
+        ImGui::Text("x = %02x", g_cpu.getRegX());
+        ImGui::Text("y = %02x", g_cpu.getRegY());
     }
 
     {
@@ -258,14 +263,14 @@ void generateCpuWindow()
         ImGui::SetCursorPosY(posY + 15.0f);
 
         // status
-        ImGui::Text("C = %d", g_cpu->getStatus() & CPU::kCarry ? 1 : 0);
-        ImGui::Text("Z = %d", g_cpu->getStatus() & CPU::kZero ? 1 : 0);
-        ImGui::Text("I = %d", g_cpu->getStatus() & CPU::kInterruptDisable ? 1 : 0);
-        ImGui::Text("D = %d", g_cpu->getStatus() & CPU::kDecimal ? 1 : 0);
-        ImGui::Text("B = %d", g_cpu->getStatus() & CPU::kBreak ? 1 : 0);
-        ImGui::Text("1 = %d", g_cpu->getStatus() & CPU::kUnused ? 1 : 0);
-        ImGui::Text("V = %d", g_cpu->getStatus() & CPU::kOverflow ? 1 : 0);
-        ImGui::Text("N = %d", g_cpu->getStatus() & CPU::kNegative ? 1 : 0);
+        ImGui::Text("C = %d", g_cpu.getStatus() & CPU::kCarry ? 1 : 0);
+        ImGui::Text("Z = %d", g_cpu.getStatus() & CPU::kZero ? 1 : 0);
+        ImGui::Text("I = %d", g_cpu.getStatus() & CPU::kInterruptDisable ? 1 : 0);
+        ImGui::Text("D = %d", g_cpu.getStatus() & CPU::kDecimal ? 1 : 0);
+        ImGui::Text("B = %d", g_cpu.getStatus() & CPU::kBreak ? 1 : 0);
+        ImGui::Text("1 = %d", g_cpu.getStatus() & CPU::kUnused ? 1 : 0);
+        ImGui::Text("V = %d", g_cpu.getStatus() & CPU::kOverflow ? 1 : 0);
+        ImGui::Text("N = %d", g_cpu.getStatus() & CPU::kNegative ? 1 : 0);
     }
 
     ImGui::End();
@@ -277,7 +282,7 @@ void generateDisassemblyWindow()
     ImGui::Text("PC-centric listing (approximate disassembly)");
     ImGui::Separator();
 
-    const uint16_t pc = g_cpu->getRegPC();
+    const uint16_t pc = g_cpu.getRegPC();
     constexpr uint16_t kLinesBefore = 24;
     constexpr uint16_t kLinesAfter = 64;
     const auto start = static_cast<uint16_t>(pc - kLinesBefore);
@@ -285,7 +290,7 @@ void generateDisassemblyWindow()
 
     if (ImGui::BeginChild("disassemblyScrollRegion", ImVec2(0, 0), true, ImGuiWindowFlags_HorizontalScrollbar)) {
         for (uint16_t addr = start; addr != end; ++addr) {
-            const uint8_t opcode = g_bus->read(addr);
+            const uint8_t opcode = g_bus.read(addr);
 
             if (addr == pc) {
                 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.85f, 1.0f, 1.0f));
@@ -327,7 +332,7 @@ void generateMemoryWindow(const char* name, const uint16_t baseAddr, const size_
                 }
 
                 const auto addr = static_cast<uint16_t>(baseAddr + index);
-                const uint8_t value = g_bus->read(addr);
+                const uint8_t value = g_bus.read(addr);
 
                 ImGui::Text("%02X", value);
                 if (col < kBytesPerRow - 1) {
@@ -370,7 +375,7 @@ void generateStatusBar(const ImGuiIO& io)
 
 void generateFramebufferWindow()
 {
-    const auto rgbData = g_bus->ppu().rgbBuffer();
+    const auto rgbData = g_bus.ppu().rgbBuffer();
 
     if (g_windowState.framebufferTexture == 0) {
         glGenTextures(1, &g_windowState.framebufferTexture);
@@ -488,8 +493,8 @@ int mainWindow()
         generateMemoryWindow(kMemoryWindowName, 0, 0x0800);
         generateMemoryWindow("ROM", 0x8000, 0x8000);
         generateMemoryWindow("FB", 0x4000, 0x1C200);
-        generateFramebufferWindow();
         generateCpuWindow();
+        generateFramebufferWindow();
 
         // Rendering
         ImGui::Render();

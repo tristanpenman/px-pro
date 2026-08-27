@@ -117,6 +117,7 @@ set(EMU_SRC_DIR ${PROJECT_SOURCE_DIR}/cpp/src)
 add_executable(px-emu
     ${EMU_SRC_DIR}/bus.cc
     ${EMU_SRC_DIR}/cpu.cc
+    ${EMU_SRC_DIR}/machine.cc
     ${EMU_SRC_DIR}/main.cc
     ${EMU_SRC_DIR}/ppu.cc
     ${EMU_SRC_DIR}/window.cc
@@ -148,6 +149,7 @@ set(EMU_TEST_DIR ${PROJECT_SOURCE_DIR}/cpp/tests)
 add_executable(px-tests
     ${EMU_SRC_DIR}/bus.cc
     ${EMU_SRC_DIR}/cpu.cc
+    ${EMU_SRC_DIR}/machine.cc
     ${EMU_SRC_DIR}/ppu.cc
     ${EMU_TEST_DIR}/cpu_test.cc
     ${EMU_TEST_DIR}/ppu_test.cc

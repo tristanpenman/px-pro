@@ -1,14 +1,15 @@
 #include <iostream>
-#include <memory>
 #include <ostream>
 #include <string>
 
 #include "bus.h"
 #include "cpu.h"
+#include "machine.h"
 #include "window.h"
 
-auto g_bus = std::make_shared<Bus>();
-auto g_cpu = std::make_shared<CPU>(g_bus);
+Bus g_bus;
+CPU g_cpu(g_bus);
+Machine g_machine(g_cpu);
 
 int main(const int argc, char* argv[])
 {
@@ -23,10 +24,10 @@ int main(const int argc, char* argv[])
 
     if (!biosPath.empty()) {
         std::cout << "Loading " << biosPath << std::endl;
-        g_bus->load(biosPath);
+        g_bus.load(biosPath);
     }
 
-    g_cpu->reset();
+    g_cpu.reset();
 
     return mainWindow();
 }

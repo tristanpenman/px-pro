@@ -1,7 +1,6 @@
 #pragma once
 
 #include <cstdint>
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -16,7 +15,7 @@ class Bus;
 class CPU
 {
 public:
-    explicit CPU(std::shared_ptr<Bus> bus);
+    explicit CPU(Bus& bus);
 
     void reset();
     void step();
@@ -244,7 +243,7 @@ private:
 
     static std::vector<Instruction> lookup_;
 
-    std::shared_ptr<Bus> bus_;
+    Bus& bus_;
 
     // registers
     uint8_t a_{};

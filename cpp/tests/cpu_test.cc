@@ -47,7 +47,6 @@ protected:
 
     void SetUp() override
     {
-        bus_ = std::make_shared<Bus>();
         cpu_ = std::make_unique<CPU>(bus_);
     }
 
@@ -55,21 +54,21 @@ protected:
     {
         uint16_t addr = start;
         for (const auto byte : program) {
-            bus_->write(addr, byte);
+            bus_.write(addr, byte);
             addr++;
         }
     }
 
     void setResetVector(const uint16_t start)
     {
-        bus_->write(kResetVector, static_cast<uint8_t>(start & 0x00FF));
-        bus_->write(kResetVector + 1, static_cast<uint8_t>((start & 0xFF00) >> 8));
+        bus_.write(kResetVector, static_cast<uint8_t>(start & 0x00FF));
+        bus_.write(kResetVector + 1, static_cast<uint8_t>((start & 0xFF00) >> 8));
     }
 
     void setIrqVector(const uint16_t start)
     {
-        bus_->write(kIrqVector, static_cast<uint8_t>(start & 0x00FF));
-        bus_->write(kIrqVector + 1, static_cast<uint8_t>((start & 0xFF00) >> 8));
+        bus_.write(kIrqVector, static_cast<uint8_t>(start & 0x00FF));
+        bus_.write(kIrqVector + 1, static_cast<uint8_t>((start & 0xFF00) >> 8));
     }
 
     void resetAndStep()
@@ -131,14 +130,14 @@ protected:
     void writeMemory(const std::vector<MemoryCell>& cells)
     {
         for (const auto &[addr, value] : cells) {
-            bus_->write(addr, value);
+            bus_.write(addr, value);
         }
     }
 
     void expectMemory(const std::vector<MemoryCell>& cells) const
     {
         for (const auto &[addr, value] : cells) {
-            EXPECT_EQ(bus_->read(addr), value);
+            EXPECT_EQ(bus_.read(addr), value);
         }
     }
 
@@ -157,7 +156,7 @@ protected:
         expectMemory(testCase.postMemory);
     }
 
-    std::shared_ptr<Bus> bus_;
+    Bus bus_;
     std::unique_ptr<CPU> cpu_;
 };
 
@@ -176,7 +175,7 @@ TEST_F(CpuTest, LdxZeroPageLoadsRegister)
 {
     setResetVector(kProgramStart);
     writeProgram(kProgramStart, { 0xA6, 0x10 });
-    bus_->write(0x0010, 0x7C);
+    bus_.write(0x0010, 0x7C);
 
     resetAndStep();
 
@@ -188,7 +187,7 @@ TEST_F(CpuTest, LdyAbsoluteLoadsRegister)
 {
     setResetVector(kProgramStart);
     writeProgram(kProgramStart, { 0xAC, 0x23, 0x01 });
-    bus_->write(0x0123, 0x81);
+    bus_.write(0x0123, 0x81);
 
     resetAndStep();
 
@@ -285,11 +284,11 @@ TEST_F(CpuTest, AslZeroPageShiftsMemoryAndSetsCarry)
 {
     setResetVector(kProgramStart);
     writeProgram(kProgramStart, { 0x06, 0x10 });
-    bus_->write(0x0010, 0x81);
+    bus_.write(0x0010, 0x81);
 
     resetAndStep();
 
-    EXPECT_EQ(bus_->read(0x0010), 0x02);
+    EXPECT_EQ(bus_.read(0x0010), 0x02);
     EXPECT_EQ(cpu_->getStatus() & CPU::kCarry, CPU::kCarry);
     EXPECT_EQ(cpu_->getStatus() & CPU::kNegative, 0);
 }
@@ -312,7 +311,7 @@ TEST_F(CpuTest, LdaAbsoluteLoadsAccumulator)
 {
     setResetVector(kProgramStart);
     writeProgram(kProgramStart, { 0xAD, 0x23, 0x01 });
-    bus_->write(0x0123, 0x55);
+    bus_.write(0x0123, 0x55);
 
     resetAndStep();
 
