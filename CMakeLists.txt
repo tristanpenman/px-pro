@@ -152,6 +152,7 @@ add_executable(px-tests
     ${EMU_SRC_DIR}/machine.cc
     ${EMU_SRC_DIR}/ppu.cc
     ${EMU_TEST_DIR}/cpu_test.cc
+    ${EMU_TEST_DIR}/machine_test.cc
     ${EMU_TEST_DIR}/ppu_test.cc
 )
 
