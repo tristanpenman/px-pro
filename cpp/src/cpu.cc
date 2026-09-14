@@ -61,7 +61,22 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
 
     // row 0x3
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    { "SEC", op<&CPU::SEC>(), addrMode<&CPU::IMP>(), 2 }, // 0x38
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
 
     // row 0x4
     {},
@@ -82,7 +97,22 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
 
     // row 0x5
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    { "CLI", op<&CPU::CLI>(), addrMode<&CPU::IMP>(), 2 }, // 0x58
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
+    {},
 
     // row 0x6
     { "RTS", op<&CPU::RTS>(), addrMode<&CPU::IMP>(), 6 }, // 0x60
@@ -183,7 +213,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ZPX>(), 4 }, // 0xB5
     { "LDX", op<&CPU::LDX>(), addrMode<&CPU::ZPY>(), 4 }, // 0xB6
     {}, // 0xB7
-    {}, // 0xB8
+    { "CLV", op<&CPU::CLV>(), addrMode<&CPU::IMP>(), 2 }, // 0xB8
     { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ABY>(), 4 }, // 0xB9
     {}, // 0xBA
     {}, // 0xBB
@@ -255,7 +285,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
     {},
     {},
-    {},
+    { "SED", op<&CPU::SED>(), addrMode<&CPU::IMP>(), 2 }, // 0xF8
     {},
     {},
     {},
@@ -639,6 +669,18 @@ uint8_t CPU::CLD()
     return 0;
 }
 
+uint8_t CPU::CLI()
+{
+    setStatusFlag(kInterruptDisable, false);
+    return 0;
+}
+
+uint8_t CPU::CLV()
+{
+    setStatusFlag(kOverflow, false);
+    return 0;
+}
+
 uint8_t CPU::CMP()
 {
     const auto fetched = fetch();
@@ -784,6 +826,18 @@ uint8_t CPU::RTS()
     pc_ |= static_cast<uint16_t>(bus_.read(0x0100 + sp_)) << 8;
     pc_++;
 
+    return 0;
+}
+
+uint8_t CPU::SEC()
+{
+    setStatusFlag(kCarry, true);
+    return 0;
+}
+
+uint8_t CPU::SED()
+{
+    setStatusFlag(kDecimal, true);
     return 0;
 }
 

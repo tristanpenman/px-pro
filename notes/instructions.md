@@ -10,8 +10,6 @@ This list reflects instructions declared in `cpp/src/cpu.h` but not implemented 
 - BMI - Branch if Minus
 - BPL - Branch if Positive
 - BVC - Branch if Overflow Clear
-- CLI - Clear Interrupt Disable
-- CLV - Clear Overflow Flag
 - CPY - Compare Y Register
 - DEY - Decrement Y Register
 - LSR - Logical Shift Right
@@ -24,8 +22,6 @@ This list reflects instructions declared in `cpp/src/cpu.h` but not implemented 
 - ROR - Rotate Right
 - RTI - Return from Interrupt
 - SBC - Subtract with Carry
-- SEC - Set Carry Flag
-- SED - Set Decimal Flag
 - TAY - Transfer Accumulator to Y
 - TSX - Transfer Stack Pointer to X
 - TXA - Transfer X to Accumulator

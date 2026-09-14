@@ -358,6 +358,59 @@ TEST_F(CpuTest, CldClearsDecimalFlag)
     });
 }
 
+TEST_F(CpuTest, ClearAndSetInstructionsOnlyChangeTheirTargetFlag)
+{
+    struct FlagInstruction
+    {
+        const char* name;
+        uint8_t opcode;
+        CPU::Status flag;
+        bool value;
+    };
+
+    const FlagInstruction instructions[] = {
+        { "CLI", 0x58, CPU::kInterruptDisable, false },
+        { "CLV", 0xB8, CPU::kOverflow, false },
+        { "SEC", 0x38, CPU::kCarry, true },
+        { "SED", 0xF8, CPU::kDecimal, true },
+    };
+
+    for (const auto& instruction : instructions) {
+        for (unsigned status = 0; status <= 0xFF; ++status) {
+            // The unused status bit is always set by the CPU.
+            if ((status & CPU::kUnused) == 0) {
+                continue;
+            }
+
+            SCOPED_TRACE(instruction.name);
+            SCOPED_TRACE(status);
+            const auto expectedStatus = static_cast<uint8_t>(instruction.value
+                ? status | instruction.flag
+                : status & ~instruction.flag);
+            runOpcodeTestCase({
+                .name = instruction.name,
+                .opcode = { instruction.opcode, 0xE8 }, // INX follows the flag instruction.
+                .preCpu = {
+                    .a = 0xA5, .x = 0x42, .y = 0x81, .sp = 0xFD,
+                    .status = static_cast<uint8_t>(status),
+                },
+                .postCpu = {
+                    .a = 0xA5, .x = 0x42, .y = 0x81, .sp = 0xFD,
+                    .pc = kProgramStart + 1, .status = expectedStatus,
+                },
+            });
+
+            cpu_->step();
+            EXPECT_EQ(cpu_->getRegPC(), kProgramStart + 1);
+            EXPECT_EQ(cpu_->getRegX(), 0x42);
+            EXPECT_EQ(cpu_->getStatus(), expectedStatus);
+            cpu_->step();
+            EXPECT_EQ(cpu_->getRegPC(), kProgramStart + 2);
+            EXPECT_EQ(cpu_->getRegX(), 0x43);
+        }
+    }
+}
+
 TEST_F(CpuTest, CmpImmediateSetsCarryWhenAccumulatorIsGreaterOrEqual)
 {
     runOpcodeTestCase({
