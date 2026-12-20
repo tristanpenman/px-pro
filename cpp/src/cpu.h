@@ -203,6 +203,7 @@ private:
     uint8_t XXX();
 
     uint8_t fetch();
+    uint8_t branchIf(bool condition);
 
     static consteval bool isAddressingMode(const Microcode method)
     {
@@ -261,6 +262,6 @@ private:
 
     // addressing internals
     uint16_t addrAbs_ = 0x0000; // All used memory addresses end up in here
-    uint16_t addrRel_ = 0x00;   // Represents absolute address following a branch
+    uint16_t addrRel_ = 0x00;   // Sign-extended relative branch offset
     uint8_t fetched_{};
 };

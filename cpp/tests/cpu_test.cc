@@ -521,14 +521,65 @@ TEST_F(CpuTest, IncZeroPageIncrementsMemory)
     });
 }
 
-TEST_F(CpuTest, BvsBranchesWhenOverflowSet)
+TEST_F(CpuTest, RelativeBranchesUseTheirFlagAndConsumeCorrectCycles)
 {
-    runOpcodeTestCase({
-        .name = "BVS +5",
-        .opcode = { 0x70, 0x05 },
-        .preCpu = { .status = static_cast<uint8_t>(CPU::kUnused | CPU::kOverflow) },
-        .postCpu = { .pc = static_cast<uint16_t>(kProgramStart + 2 + 0x05) },
-    });
+    const struct BranchOpcode
+    {
+        const char* name;
+        uint8_t opcode;
+        CPU::Status flag;
+        bool branchWhenSet;
+    } branches[] = {
+        { "BPL", 0x10, CPU::kNegative, false },
+        { "BMI", 0x30, CPU::kNegative, true },
+        { "BVC", 0x50, CPU::kOverflow, false },
+        { "BVS", 0x70, CPU::kOverflow, true },
+        { "BCC", 0x90, CPU::kCarry, false },
+        { "BCS", 0xB0, CPU::kCarry, true },
+        { "BNE", 0xD0, CPU::kZero, false },
+        { "BEQ", 0xF0, CPU::kZero, true },
+    };
+
+    const struct BranchCase
+    {
+        uint16_t start;
+        uint8_t offset;
+        bool taken;
+        uint16_t next;
+        int cycles;
+    } cases[] = {
+        { 0x00FC, 0x05, false, 0x00FE, 2 },
+        { 0x00FF, 0x05, true, 0x0106, 3 },
+        { 0x00FC, 0x05, true, 0x0103, 4 },
+        { 0x0100, 0xFB, true, 0x00FD, 4 },
+    };
+
+    for (const auto& branch : branches) {
+        SCOPED_TRACE(branch.name);
+        for (const auto& branchCase : cases) {
+            SCOPED_TRACE(testing::Message() << "start=" << branchCase.start
+                                            << " taken=" << branchCase.taken);
+            const bool flagSet = branchCase.taken == branch.branchWhenSet;
+            const auto status = static_cast<uint8_t>(CPU::kUnused | CPU::kInterruptDisable |
+                                                     (flagSet ? branch.flag : 0));
+            setResetVector(branchCase.start);
+            writeProgram(branchCase.start, { branch.opcode, branchCase.offset });
+            writeProgram(branchCase.next, { 0xA9, 0x42 }); // LDA #$42
+            cpu_->reset();
+            cpu_->setStatus(status);
+
+            for (int cycle = 0; cycle < branchCase.cycles; ++cycle) {
+                cpu_->step();
+                EXPECT_EQ(cpu_->getRegPC(), branchCase.next);
+                EXPECT_EQ(cpu_->getRegA(), 0);
+                EXPECT_EQ(cpu_->getStatus(), status);
+            }
+
+            cpu_->step();
+            EXPECT_EQ(cpu_->getRegPC(), branchCase.next + 2);
+            EXPECT_EQ(cpu_->getRegA(), 0x42);
+        }
+    }
 }
 
 TEST_F(CpuTest, BrkPushesStateAndJumpsToIrqVector)

@@ -4,12 +4,7 @@ This is the list of currently unsupported 6502 instructions in the PX Pro emulat
 
 This list reflects instructions declared in `cpp/src/cpu.h` but not implemented in `cpp/src/cpu.cc`.
 
-- BCC - Branch if Carry Clear
-- BCS - Branch if Carry Set
 - BIT - Bit Test
-- BMI - Branch if Minus
-- BPL - Branch if Positive
-- BVC - Branch if Overflow Clear
 - CPY - Compare Y Register
 - DEY - Decrement Y Register
 - LSR - Logical Shift Right

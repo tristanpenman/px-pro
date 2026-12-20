@@ -25,7 +25,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
 
     // row 0x1
-    {},
+    { "BPL", op<&CPU::BPL>(), addrMode<&CPU::REL>(), 2 }, // 0x10
     {},
     {},
     {},
@@ -61,7 +61,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
 
     // row 0x3
-    {},
+    { "BMI", op<&CPU::BMI>(), addrMode<&CPU::REL>(), 2 }, // 0x30
     {},
     {},
     {},
@@ -97,7 +97,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
 
     // row 0x5
-    {},
+    { "BVC", op<&CPU::BVC>(), addrMode<&CPU::REL>(), 2 }, // 0x50
     {},
     {},
     {},
@@ -133,7 +133,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
 
     // row 0x7
-    { "BVS", op<&CPU::BVS>(), addrMode<&CPU::REL>(), 2 /**/ }, // 0x70
+    { "BVS", op<&CPU::BVS>(), addrMode<&CPU::REL>(), 2 }, // 0x70
     { "ADC", op<&CPU::ADC>(), addrMode<&CPU::IZY>(), 5 }, // 0x71
     {},
     {},
@@ -169,7 +169,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
 
     // row 0x9
-    {}, // 0x90
+    { "BCC", op<&CPU::BCC>(), addrMode<&CPU::REL>(), 2 }, // 0x90
     { "STA", op<&CPU::STA>(), addrMode<&CPU::IZY>(), 6 }, // 0x91
     {}, // 0x92
     {}, // 0x93
@@ -205,7 +205,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {}, // 0xAF
 
     // row 0xB
-    {}, // 0xB0
+    { "BCS", op<&CPU::BCS>(), addrMode<&CPU::REL>(), 2 }, // 0xB0
     { "LDA", op<&CPU::LDA>(), addrMode<&CPU::IZY>(), 6 }, // 0xB1
     {}, // 0xB2
     {}, // 0xB3
@@ -581,40 +581,49 @@ uint8_t CPU::ASL()
     return 0;
 }
 
-uint8_t CPU::BEQ()
+uint8_t CPU::branchIf(const bool condition)
 {
-    if (status_ & kZero) {
-        cycles_++;
-        addrAbs_ = pc_ + addrRel_;
-
-        // check for page change
-        if ((addrAbs_ & 0xFF00) != (pc_ & 0xFF00)) {
-            cycles_++;
-        }
-
-        // new pc
-        pc_ = addrAbs_;
+    if (!condition) {
+        return 0;
     }
 
+    const auto target = static_cast<uint16_t>(pc_ + addrRel_);
+    ++cycles_;
+    if ((target & 0xFF00) != (pc_ & 0xFF00)) {
+        ++cycles_;
+    }
+    pc_ = target;
     return 0;
+}
+
+uint8_t CPU::BCC()
+{
+    return branchIf((status_ & kCarry) == 0);
+}
+
+uint8_t CPU::BCS()
+{
+    return branchIf((status_ & kCarry) != 0);
+}
+
+uint8_t CPU::BEQ()
+{
+    return branchIf((status_ & kZero) != 0);
+}
+
+uint8_t CPU::BMI()
+{
+    return branchIf((status_ & kNegative) != 0);
 }
 
 uint8_t CPU::BNE()
 {
-    if (!(status_ & kZero)) {
-        cycles_++;
-        addrAbs_ = pc_ + addrRel_;
+    return branchIf((status_ & kZero) == 0);
+}
 
-        // check for page change
-        if ((addrAbs_ & 0xFF00) != (pc_ & 0xFF00)) {
-            cycles_++;
-        }
-
-        // new pc
-        pc_ = addrAbs_;
-    }
-
-    return 0;
+uint8_t CPU::BPL()
+{
+    return branchIf((status_ & kNegative) == 0);
 }
 
 uint8_t CPU::BRK()
@@ -639,22 +648,14 @@ uint8_t CPU::BRK()
     return 0;
 }
 
+uint8_t CPU::BVC()
+{
+    return branchIf((status_ & kOverflow) == 0);
+}
+
 uint8_t CPU::BVS()
 {
-    if (status_ & kOverflow) {
-        cycles_++;
-        addrAbs_ = pc_ + addrRel_;
-
-        // check for page change
-        if ((addrAbs_ & 0xFF00) != (pc_ & 0xFF00)) {
-            cycles_++;
-        }
-
-        // new pc
-        pc_ = addrAbs_;
-    }
-
-    return 0;
+    return branchIf((status_ & kOverflow) != 0);
 }
 
 uint8_t CPU::CLC()
