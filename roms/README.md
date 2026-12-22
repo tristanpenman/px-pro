@@ -36,29 +36,6 @@ make -C bios
 
 This produces a `bios.bin` that can be used with the emulator, and `bios.coe` file that can be used to populate block ROM in RTL / VHDL implementation.
 
-### BIOS M1 instruction coverage
-
-The current BIOS (`bios.s`) uses a small subset of 6502 instructions.
-
-The table below lists each mnemonic and the addressing mode variants required by this ROM:
-
-| Instr | Addressing mode                                          | Notes                                                        |
-|-------|----------------------------------------------------------|--------------------------------------------------------------|
-| `SEI` | Implied (`IMP`)                                          | Set interrupt-disable flag during reset init.                |
-| `CLD` | Implied (`IMP`)                                          | Clear decimal mode for deterministic startup.                |
-| `LDX` | Immediate (`IMM`)                                        | Load loop counter / stack init value (`#$FF`, `#$00`).       |
-| `TXS` | Implied (`IMP`)                                          | Copy X into stack pointer.                                   |
-| `LDA` | Immediate (`IMM`), Absolute,Y (`ABY`)                    | Load constants and read banner bytes from ROM (`banner, y`). |
-| `STA` | Absolute (`ABS`), Absolute,X (`ABX`), Absolute,Y (`ABY`) | Store boot state and write banner bytes into RAM.            |
-| `INX` | Implied (`IMP`)                                          | Increment X in clear loop.                                   |
-| `CPX` | Immediate (`IMM`)                                        | Compare X against `BANNER_LEN`.                              |
-| `BNE` | Relative (`REL`)                                         | Loop back while comp/res is non-zero.                        |
-| `LDY` | Immediate (`IMM`)                                        | Initialize Y index for banner copy loop.                     |
-| `BEQ` | Relative (`REL`)                                         | Exit copy loop at null terminator (`0x00`).                  |
-| `INY` | Implied (`IMP`)                                          | Increment Y in copy loop.                                    |
-| `JMP` | Absolute (`ABS`)                                         | Enter permanent idle loop.                                   |
-| `RTI` | Implied (`IMP`)                                          | Return from NMI/IRQ handlers.                                |
-
 When CMake finds `ca65` and `ld65`, building `px-tests` also assembles the BIOS image for the integration test.
 
 ## Hello
