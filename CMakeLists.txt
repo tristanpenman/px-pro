@@ -166,6 +166,12 @@ target_link_libraries(px-tests PRIVATE
     GTest::gtest_main
 )
 
+if(TARGET px-rom-bios)
+    add_dependencies(px-tests px-rom-bios)
+    target_sources(px-tests PRIVATE ${EMU_TEST_DIR}/bios_test.cc)
+    target_compile_definitions(px-tests PRIVATE PX_TEST_BIOS_DIR="${PROJECT_BINARY_DIR}/roms/bios")
+endif()
+
 add_test(NAME cpu_test COMMAND px-tests)
 
 # -----------------------------------------------------------------------------

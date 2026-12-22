@@ -59,7 +59,7 @@ The table below lists each mnemonic and the addressing mode variants required by
 | `JMP` | Absolute (`ABS`)                                         | Enter permanent idle loop.                                   |
 | `RTI` | Implied (`IMP`)                                          | Return from NMI/IRQ handlers.                                |
 
-This is a minimal target for early emulator execution, and could be used as the basis for integration tests.
+When CMake finds `ca65` and `ld65`, building `px-tests` also assembles the BIOS image for the integration test.
 
 ## Hello
 
