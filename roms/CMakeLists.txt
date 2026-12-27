@@ -15,6 +15,12 @@ function(add_px_rom name source_directory)
     set(output_directory "${CMAKE_CURRENT_BINARY_DIR}/${name}")
     set(output_base "${output_directory}/${name}")
 
+    set(outputs "${output_base}.bin" "${output_base}.lbl")
+    if(NOT name STREQUAL "bios")
+        set(map_options -m "${output_base}.map")
+        list(APPEND outputs "${output_base}.map")
+    endif()
+
     add_custom_command(
         OUTPUT "${output_base}.o"
         COMMAND ${CMAKE_COMMAND} -E make_directory "${output_directory}"
@@ -25,14 +31,13 @@ function(add_px_rom name source_directory)
         VERBATIM
     )
     add_custom_command(
-        OUTPUT "${output_base}.bin" "${output_base}.lbl" "${output_base}.map"
+        OUTPUT ${outputs}
         COMMAND ${LD65_EXECUTABLE} -C "${source_base}.cfg" -o "${output_base}.bin"
-                -Ln "${output_base}.lbl" -m "${output_base}.map" "${output_base}.o"
+                -Ln "${output_base}.lbl" ${map_options} "${output_base}.o"
         DEPENDS "${source_base}.cfg" "${output_base}.o"
         VERBATIM
     )
 
-    set(outputs "${output_base}.bin" "${output_base}.lbl" "${output_base}.map")
     if(Python3_Interpreter_FOUND)
         set(coe_script "${CMAKE_CURRENT_SOURCE_DIR}/coe.py")
         add_custom_command(

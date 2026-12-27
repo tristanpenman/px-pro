@@ -22,21 +22,15 @@ apt install cc65
 
 ## BIOS
 
-A minimal BIOS ROM that performs reset initialisation and exposes a banner in RAM:
+The BIOS displays `PX PRO BIOS M1` using the PPU background tilemap. It also copies the null-terminated banner to RAM at `$0300`, sets the boot state at `$02FF` to `$01`, and enters an idle loop. See [BIOS text output](../notes/text-mode.md) for the layout and calling convention.
 
-- Writes `"PX PRO BIOS M1"` to `$0300` (null-terminated).
-- Writes boot state byte `$01` to `$02FF` once init completes.
-- Enters an infinite idle loop.
-
-Build with:
+Build from the repository root with:
 
 ```bash
-make -C bios
+make -C roms/bios
 ```
 
-This produces a `bios.bin` that can be used with the emulator, and `bios.coe` file that can be used to populate block ROM in RTL / VHDL implementation.
-
-When CMake finds `ca65` and `ld65`, building `px-tests` also assembles the BIOS image for the integration test.
+This produces `bios.bin` for the emulator and `bios.coe` for the FPGA ROM core. When CMake finds `ca65` and `ld65`, building `px-tests` also assembles a BIOS image for the integration tests.
 
 ## Hello
 
