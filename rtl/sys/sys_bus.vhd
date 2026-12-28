@@ -72,11 +72,17 @@ begin
               '1' when (dbg_cpu_halted = '1') else
               rw_n;
 
-  ram_sel <= '1' when mux_addr(15 downto 11) = "00000" else '0'; -- 0x0000-0x07FF
+  -- 0x0000 - 0x07FF : 2KB RAM
+  ram_sel <= '1' when mux_addr(15 downto 11) = "00000" else '0';
+
+  -- 0x2000 - 0x20FF : PPU registers
+  -- 0x4000 - 0x6817 : PPU palette, tilemap and tile data
   ppu_sel_s <= '1' when mux_addr(15 downto 8) = x"20" or
                         (unsigned(mux_addr) >= x"4000" and unsigned(mux_addr) < x"6818")
                else '0';
-  rom_sel <= '1' when mux_addr(15) = '1' else '0';                -- 0x8000-0xFFFF
+
+  -- 0x8000 - 0xFFFF : ROM (BIOS, COE-initialized)
+  rom_sel <= '1' when mux_addr(15) = '1' else '0';
 
   ppu_addr <= mux_addr;
   ppu_data_in <= mux_data_in;
