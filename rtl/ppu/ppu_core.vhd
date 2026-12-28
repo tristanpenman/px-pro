@@ -137,12 +137,14 @@ begin
   end process;
 
   do_bus_write: process(clk)
+    variable palette_offset : integer;
   begin
+    palette_offset := to_integer(unsigned(bus_addr)) - palette_base;
+
     if rising_edge(clk) then
       if bus_sel = '1' and bus_rw_n = '0' then
-        if unsigned(bus_addr) >= to_unsigned(palette_base, bus_addr'length) and
-           unsigned(bus_addr) < to_unsigned(palette_base + palette_len, bus_addr'length) then
-          palette_ram(to_integer(unsigned(bus_addr)) - palette_base) <= bus_data_in;
+        if palette_offset >= 0 and palette_offset < palette_len then
+          palette_ram(palette_offset) <= bus_data_in;
         else
           case bus_addr is
             when x"2000" =>
