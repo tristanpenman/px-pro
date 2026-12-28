@@ -8,6 +8,13 @@ My current goal with this project is to implement a basic tile renderer, and res
   - ~~Find a compatible 6502 core~~
   - ~~Serial debug interface~~
   - Test harness for simulator
+    - Add one command to compile and run the RTL tests headlessly in ISim
+    - Give each test a cycle limit and return a failing exit code on assertion or timeout
+    - Make `tb_t65` assert reset-vector fetches, register results, and RAM writes
+    - Test `cpu_core` and `sys_bus` together for read wait states and single-step timing
+    - Check debugger bus ownership and RAM and PPU address boundaries
+    - Boot the assembled BIOS in simulation and assert `$02FF = $01` and the banner tile IDs
+    - Document how to run the suite and rerun one failing test with waveforms
 - Simple PPU clone (**in progress**)
   - ~~Wire up VGA signal~~
   - ~~Add CPU-writable tilemap and tile RAM with renderer read ports~~
@@ -22,6 +29,7 @@ My current goal with this project is to implement a basic tile renderer, and res
     - Blank VGA rows 448–479
   - Verify BIOS glyph pixels in RTL simulation
     - Check the first `P` on logical row 8 and count 320 writes per row
+  - Assert VGA sync widths, RGB blanking, and counter wrap over one frame
 - SDRAM controller
   - Make available to CPU via bus
   - Paging to access larger regions of memory
