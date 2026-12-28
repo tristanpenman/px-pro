@@ -1,164 +1,71 @@
 # PPU
 
-This document proposes a minimal PPU that is easy to emulate and later map into RTL. The goal is to get deterministic tile rendering working quickly, then add more complex features.
+The PX Pro PPU draws a scrolling background from 8×8 tiles. The emulator renders a 320×224 logical frame directly from PPU memory. The FPGA generates 640×480 VGA output and uses two scanline buffers. Its tile-fetch pipeline is planned to display the same logical frame at 2× scale.
 
-## Scope (v0)
+## Data format
 
-- Background-only renderer (no sprites yet).
-- Fixed **8x8 tiles**.
-- **Indexed colour tile pixels**.
-- Each background tile selects **1 of 4 palettes**.
-- Each palette contains **8 colours**.
-- Logical resolution: **320x240** (40x30 tiles).
-- Output path continues to target current VGA timing strategy.
+The [PPU memory map](memory.md#current-ppu-memory-map) gives the CPU-visible addresses for the scroll registers, palette, tilemap, and tile patterns.
 
-This means each pixel is 3-bit colour index inside a tile, then expanded through a palette LUT into final RGB.
+- The **tilemap** is a row-major grid of 64×32 cells. Each cell holds one byte that selects a tile ID from 0 through 127.
+- **Tile data** contains 128 patterns of 8×8 pixels. Each pixel occupies one byte and selects a palette entry from 0 through 15. A tile occupies 64 bytes in row order.
+- The **palette** contains 16 packed RGB444 colours in 24 bytes. Each pair of entries uses three bytes. The first entry occupies the first byte and the low nibble of the middle byte. The second entry occupies the high nibble of the middle byte and the last byte. In an unpacked colour, bits 11–8 are red, bits 7–4 are green, and bits 3–0 are blue.
+- The **scroll registers** give the horizontal and vertical offsets in logical pixels. For the 320×224 viewport, the emulator clamps X to 192 and Y to 32 so the viewport stays within the 512×256 tilemap.
 
-## Data model
+## Current implementation
 
-### Tile pattern memory (CHR)
+The [emulator renderer](../cpp/src/ppu.cc) reads the tilemap, tile data, and palette to generate an RGB888 framebuffer. It expands each four-bit colour channel to eight bits by multiplying by 17. The [BIOS](bios.md#text-display) uses the same tilemap to display text.
 
-- Stores tile pixel data.
-- Tile size: 8x8 @ 3 bpp = 64 pixels x 3 bits = **192 bits = 24 bytes per tile**.
-- Addressing:
-  - `tile_id` chooses base tile.
-  - `fine_y` (0..7) chooses row.
-  - `fine_x` (0..7) chooses pixel within row.
+On the FPGA, [`ppu_core`](../rtl/ppu/ppu_core.vhd) owns the scroll registers and palette and exposes the tilemap and tile-data block RAMs to the CPU. [`ppu_vga`](../rtl/ppu/ppu_vga.vhd) advances the scan counters, generates sync and blanking, and outputs RGB444 pixels from the selected [line buffer](../rtl/ppu/ppu_line_buffer.vhd). The [current tile renderer](../rtl/ppu/ppu_tile_renderer.vhd) fills the buffers with a coordinate-based test pattern using the first four palette entries. Both graphics RAMs currently have a single CPU port.
 
-Suggested packed layout per tile:
-- 8 rows x 3 bytes/row (24 bytes total).
-- Per row, 8 pixels x 3 bits packed into 24 bits.
+## Planned FPGA tile renderer
 
-### Name table (tile map)
+### Pixel lookup
 
-For a 40x30 screen:
-- 1200 tile entries.
+The renderer will use the same lookup as the emulator. For a logical pixel at `(x, y)`, use the clamped scroll offsets to locate the source tile and the pixel within it. The indexes below are relative to the start of each RAM.
 
-Each entry:
-- `tile_id`: 8 bits (256 tiles initially).
-- `palette_id`: 2 bits (0..3).
-- optional spare bits for future flags (priority/flip/etc).
+```text
+source_x = x + scroll_x
+source_y = y + scroll_y
 
-Suggested v0 entry size: **16 bits**:
-- `[7:0] tile_id`
-- `[9:8] palette_id`
-- `[15:10] reserved`
+tile_x = source_x / 8
+tile_y = source_y / 8
+pixel_x = source_x mod 8
+pixel_y = source_y mod 8
 
-### Palette RAM
+tile_id = tilemap[tile_y * 64 + tile_x]
+palette_index = tile_data[tile_id * 64 + pixel_y * 8 + pixel_x]
+rgb444 = unpack_palette_entry(palette_index)
+```
 
-- 4 palettes x 8 colours = 32 colour entries total.
-- Each entry stores final output colour (choose a hardware-friendly format).
-- Suggested v0 format: **RGB332 (8-bit)** to keep memory and wiring simple.
+### Scanline buffers
 
-Total palette storage:
-- 32 x 8 bits = 256 bits (very small, register or tiny BRAM).
+Each buffer holds 320 RGB444 pixels. The VGA output repeats each pixel horizontally and displays each buffer for two physical scanlines. The pre-render scanline at vertical counter 524 fills buffer A with logical row 0. During display, the renderer fills the inactive buffer once per pair of VGA scanlines with the next logical row. The buffers exchange roles at the start of the next pair.
 
-## Rendering pipeline (emulator)
+Logical rows 0–223 occupy physical rows 0–447. Physical rows 448–479 output black. The [VGA timing](../rtl/ppu/ppu_timing.vhd) remains 800 clocks per scanline and 525 scanlines per frame, including blanking.
 
-Per output pixel `(x, y)` in 320x240 logical space:
+### Fetch timing
 
-1. Compute tile-space coords:
-   - `tile_x = x >> 3`
-   - `tile_y = y >> 3`
-   - `fine_x = x & 7`
-   - `fine_y = y & 7`
-2. Fetch name table entry at `tile_y * 40 + tile_x`.
-3. Read tile row data from CHR using `tile_id` + `fine_y`.
-4. Extract 3-bit pixel index using `fine_x`.
-5. If index is transparent (optional later), handle; in v0 background-only it is opaque.
-6. Use `palette_id` + pixel index to fetch RGB from palette RAM.
-7. Send RGB to scanline/framebuffer output.
+Give each graphics RAM a dedicated synchronous renderer read port alongside the CPU read/write port. Separate tilemap and tile-data ports allow the renderer to fetch ahead while the VGA output reads the other line buffer.
 
-Keep this path pure and stateless (except memory), so emulator output is directly comparable to RTL cycle traces.
+With one clock of latency per RAM read and a combinational palette lookup, a pixel request advances as follows.
 
-## Memory budget
+| Rising edge | Operation                                                     |
+| ----------- | ------------------------------------------------------------- |
+| `h = 0`     | Sample the tilemap address for the first pixel.               |
+| `h = 1`     | Use the returned tile ID to sample the tile-data address.     |
+| `h = 2`     | Write the first RGB444 pixel and start the next tilemap read. |
 
-Example v0 budget:
+Carry the in-tile coordinates, valid bit, and destination buffer to the pipeline stages that use them. Start one request every two VGA clocks. The final request starts at `h = 638` and writes at `h = 640`, so let it drain before resetting the line-buffer write index at the end of the scanline.
 
-- CHR: 256 tiles x 24 B = **6,144 B**
-- Name table: 1200 entries x 2 B = **2,400 B**
-- Palette RAM: 32 B (if RGB332)
+## Verification
 
-Total ~8.6 KB (+ alignment/implementation overhead), comfortably small for both emulator and FPGA BRAM.
+Feed the same tilemap, patterns, palette, and scroll values to the emulator and RTL simulation. Compare each logical RGB444 pixel with the corresponding emulator pixel after accounting for channel expansion. Start with a small pattern to catch tile boundaries and scroll alignment, then compare a full frame.
 
-## Memory map
+Check that each rendered row gets exactly 320 writes, including the final write at `h = 640`. Use a high-numbered tile to exercise tile data above `$5FFF`. Use the BIOS banner as an integration check. At zero scroll, the top row of the first `P` starts at logical `(8, 8)` and contains six white pixels followed by two black pixels. See the [FPGA plan](../PLAN.md#fpga) for the implementation and simulation tasks.
 
-Expose simple memory-mapped regions:
+## Future extensions
 
-- `PPU_CHR` base: tile pattern bytes.
-- `PPU_NAMETABLE` base: 40x30 tile descriptors.
-- `PPU_PALETTE` base: 32 packed colours.
-- `PPU_CTRL`:
-  - enable bit
-  - optional base bank selects for future expansion
-
-No scrolling, sprites, IRQs, or raster effects in v0.
-
-Scrolling and sprite flipping will be a faster follow in v1.
-
-## Bring-up plan
-
-1. Hardcode one palette and one tile in emulator to validate fetch/indexing.
-2. Render full 40x30 map from RAM.
-3. Add palette selection per tile (2-bit palette_id).
-4. Add test ROM pattern set (checkerboard, gradients, glyphs).
-5. Freeze binary formats before RTL implementation.
-
-## RTL implementation
-
-### Timing generator
-
-- Existing VGA timing block provides `pixel_x`, `pixel_y`, active-video flag.
-- Convert to logical 320x240 coordinates (or run native 320x240 timing if desired later).
-
-### Background fetch unit**
-
-- Computes `tile_x/tile_y/fine_x/fine_y`.
-- Reads name table entry.
-- Reads tile row from CHR RAM.
-- Extracts 3-bit pixel index.
-
-### Palette lookup unit
-
-- Concatenate `palette_id` and pixel index to form 5-bit LUT address.
-- Return RGB332 (or expanded DAC width).
-
-### Pixel output stage
-
-- Register final colour for timing closure.
-- Drive VGA RGB outputs.
-
-### Memory mapping in RTL
-
-- Implement CHR and name table as dual-port BRAM where possible:
-  - Port A: CPU writes/reads.
-  - Port B: PPU fetches.
-- Palette can be small distributed RAM/register file.
-- Reserve unused descriptor bits now to avoid format churn later.
-
-### Pipeline timing (simple first cut)
-
-A 2-3 cycle pixel pipeline is acceptable:
-
-- Cycle N: derive tile coords and read name table.
-- Cycle N+1: read CHR row / extract pixel index.
-- Cycle N+2: palette lookup and output register.
-
-Compensate by delaying sync/blanking signals equally.
-
-### Verification
-
-- Build a shared reference test that feeds identical CHR/name/palette memory images to:
-  1) emulator renderer
-  2) RTL simulation
-- Compare produced scanlines/pixels for exact match.
-- Start with a tiny viewport (e.g. 16x16) then scale to full frame.
-
-## Future work (post-v0)
-
-- Per-layer scrolling.
-- Sprites and priority compositing.
-- Transparent colour index semantics.
-- Tile flipping / attribute bits.
-- Larger tile index space and bank switching.
-- Scanline interrupts/effects.
+- Per-layer scrolling and raster effects, including scanline interrupts.
+- Sprites, priority compositing, and transparent palette indices.
+- Tile flipping and other per-tile attributes.
+- More tile patterns and bank switching.
