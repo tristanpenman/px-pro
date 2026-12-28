@@ -1,5 +1,6 @@
 library ieee;
 use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
 
 entity sys_bus is
   port (
@@ -28,7 +29,7 @@ architecture rtl of sys_bus is
   -- Memory map
   -- 0x0000 - 0x07FF : 2KB RAM
   -- 0x2000 - 0x20FF : PPU registers
-  -- 0x4000 - 0x5FFF : PPU aperture / partial framebuffer (8KB)
+  -- 0x4000 - 0x6817 : PPU palette, tilemap and tile data
   -- 0x8000 - 0xFFFF : ROM (BIOS, COE-initialized)
   component ram_2k
     port (
@@ -73,7 +74,8 @@ begin
 
   ram_sel <= '1' when mux_addr(15 downto 11) = "00000" else '0'; -- 0x0000-0x07FF
   ppu_sel_s <= '1' when mux_addr(15 downto 8) = x"20" or
-                        mux_addr(15 downto 13) = "010" else '0'; -- 0x2000-0x20FF, 0x4000-0x5FFF
+                        (unsigned(mux_addr) >= x"4000" and unsigned(mux_addr) < x"6818")
+               else '0';
   rom_sel <= '1' when mux_addr(15) = '1' else '0';                -- 0x8000-0xFFFF
 
   ppu_addr <= mux_addr;

@@ -46,6 +46,8 @@ architecture rtl of ppu_core is
   constant palette_len  : integer := 24;
   constant tilemap_base : integer := palette_base + palette_len;
   constant tilemap_len  : integer := 64 * 32;
+  constant tiledata_base : integer := tilemap_base + tilemap_len;
+  constant tiledata_len  : integer := 128 * 8 * 8;
 
   signal hcounter : std_logic_vector(9 downto 0);
   signal vcounter : std_logic_vector(9 downto 0);
@@ -59,7 +61,6 @@ architecture rtl of ppu_core is
   signal tilemap_data_in : std_logic_vector(7 downto 0);
   signal tilemap_data    : std_logic_vector(7 downto 0);
 
-  -- TODO: Not yet wired up
   signal tiledata_sel     : std_logic;
   signal tiledata_we      : std_logic_vector(0 downto 0);
   signal tiledata_addr    : std_logic_vector(12 downto 0);
@@ -88,6 +89,7 @@ architecture rtl of ppu_core is
 begin
   ppu_mem_data <= (others => '0');
 
+  -- Tile-map addressing
   tilemap_sel <= '1' when unsigned(bus_addr) >= to_unsigned(tilemap_base, bus_addr'length) and
                           unsigned(bus_addr) < to_unsigned(tilemap_base + tilemap_len, bus_addr'length)
                  else '0';
@@ -95,12 +97,22 @@ begin
   tilemap_addr <= std_logic_vector(resize(unsigned(bus_addr) - tilemap_base, tilemap_addr'length));
   tilemap_data_in <= bus_data_in;
 
+  -- Tile-data addressing
+  tiledata_sel <= '1' when unsigned(bus_addr) >= to_unsigned(tiledata_base, bus_addr'length) and
+                           unsigned(bus_addr) < to_unsigned(tiledata_base + tiledata_len, bus_addr'length)
+                  else '0';
+  tiledata_we(0) <= bus_sel and tiledata_sel and not bus_rw_n;
+  tiledata_addr <= std_logic_vector(resize(unsigned(bus_addr) - tiledata_base, tiledata_addr'length));
+  tiledata_data_in <= bus_data_in;
+
+  -- Palette extraction.
   palette_colour_0 <= palette_ram(1)(3 downto 0) & palette_ram(0);
   palette_colour_1 <= palette_ram(2) & palette_ram(1)(7 downto 4);
   palette_colour_2 <= palette_ram(4)(3 downto 0) & palette_ram(3);
   palette_colour_3 <= palette_ram(5) & palette_ram(4)(7 downto 4);
 
-  do_bus_read: process(bus_addr, scroll_x, scroll_y, palette_ram, tilemap_sel, tilemap_data)
+  do_bus_read: process(bus_addr, scroll_x, scroll_y, palette_ram,
+                       tilemap_sel, tilemap_data, tiledata_sel, tiledata_data)
     variable palette_offset : integer;
   begin
     bus_data_out <= (others => '0');
@@ -110,6 +122,8 @@ begin
       bus_data_out <= palette_ram(palette_offset);
     elsif tilemap_sel = '1' then
       bus_data_out <= tilemap_data;
+    elsif tiledata_sel = '1' then
+      bus_data_out <= tiledata_data;
     else
       case bus_addr is
         when x"2000" =>
