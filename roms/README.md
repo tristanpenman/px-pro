@@ -22,7 +22,7 @@ apt install cc65
 
 ## BIOS
 
-The BIOS displays `PX PRO BIOS M1` using the PPU background tilemap. It also copies the null-terminated banner to RAM at `$0300`, sets the boot state at `$02FF` to `$01`, and enters an idle loop. See [BIOS text output](../notes/text-mode.md) for the layout and calling convention.
+The BIOS writes `PX PRO BIOS M1` to the PPU background tilemap. It also copies the null-terminated banner to RAM at `$0300`, sets the boot state at `$02FF` to `$01`, and enters an idle loop. See the [BIOS design](../notes/bios.md) for the layout and calling convention.
 
 Build from the repository root with:
 
