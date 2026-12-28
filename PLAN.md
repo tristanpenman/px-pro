@@ -10,12 +10,18 @@ My current goal with this project is to implement a basic tile renderer, and res
   - Test harness for simulator
 - Simple PPU clone (**in progress**)
   - ~~Wire up VGA signal~~
-  - Add CPU-writable tilemap and tile RAM with renderer read ports
-    - Add block RAM for tilemap ($4018–$4817 - 2KB)
-    - Add block RAM for tile data ($4818-6817 - 8KB)
+  - ~~Add CPU-writable tilemap and tile RAM with renderer read ports~~
+    - ~~Add block RAM for tilemap ($4018–$4817 - 2KB)~~
+    - ~~Add block RAM for tile data ($4818-6817 - 8KB)~~
+    - ~~Extend PPU bus decoder to cover $6000–$6817~~
   - Pipeline tile and palette fetches into the line buffers (320×224)
-  - Extend PPU bus decoder to cover $6000–$6817
+    - Give both RAMs a dedicated renderer read port
+    - Fetch the tile ID, pixel index, and RGB444 palette entry
+    - Delay line-buffer writes and drain the final pixel at `h = 640`
+    - Pre-render row 0, then render one row per VGA line pair
+    - Blank VGA rows 448–479
   - Verify BIOS glyph pixels in RTL simulation
+    - Check the first `P` on logical row 8 and count 320 writes per row
 - SDRAM controller
   - Make available to CPU via bus
   - Paging to access larger regions of memory
