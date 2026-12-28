@@ -1,5 +1,7 @@
 # Plan
 
+My current goal with this project is to implement a basic tile renderer, and respond to input from a Sega-style controller.
+
 ## FPGA
 
 - Simple processor, which is capable of addressing block RAM (**in progress**)
@@ -8,9 +10,12 @@
   - Test harness for simulator
 - Simple PPU clone (**in progress**)
   - ~~Wire up VGA signal~~
-  - Develop and test independently
-    - Controlled via serial/UART interface
-    - Write directly to registers
+  - Add CPU-writable tilemap and tile RAM with renderer read ports
+    - Add block RAM for tilemap ($4018–$4817 - 2KB)
+    - Add block RAM for tile data ($4818-6817 - 8KB)
+  - Pipeline tile and palette fetches into the line buffers (320×224)
+  - Extend PPU bus decoder to cover $6000–$6817
+  - Verify BIOS glyph pixels in RTL simulation
 - SDRAM controller
   - Make available to CPU via bus
   - Paging to access larger regions of memory
