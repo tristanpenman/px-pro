@@ -1,6 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use work.ppu_timing.all;
 
 entity ppu_tile_renderer is
   port (
@@ -22,9 +23,6 @@ entity ppu_tile_renderer is
 end ppu_tile_renderer;
 
 architecture rtl of ppu_tile_renderer is
-  constant ht_vis : integer := 640;
-  constant vt_vis : integer := 480;
-  constant vt_total : integer := 525;
   constant max_scroll_x : integer := 192;
   constant max_scroll_y : integer := 32;
 
@@ -56,7 +54,7 @@ architecture rtl of ppu_tile_renderer is
     variable colour_index : integer;
     variable pixel_12 : std_logic_vector(11 downto 0);
   begin
-    if h_logical < 320 and v_logical < 240 then
+    if h_logical < h_visible / 2 and v_logical < v_visible / 2 then
       tile_x := h_logical / 8;
       tile_y := v_logical / 8;
       colour_index := tile_x mod 4;
@@ -104,10 +102,10 @@ begin
     line_buffer_b_write_enable <= '0';
     line_buffer_write_pixel <= (others => '0');
 
-    is_prerender_line := unsigned(vcounter) = to_unsigned(vt_total - 1, vcounter'length);
+    is_prerender_line := unsigned(vcounter) = to_unsigned(v_total - 1, vcounter'length);
 
-    if unsigned(hcounter) < to_unsigned(ht_vis, hcounter'length) and
-       (unsigned(vcounter) < to_unsigned(vt_vis, vcounter'length) or is_prerender_line) then
+    if unsigned(hcounter) < to_unsigned(h_visible, hcounter'length) and
+       (unsigned(vcounter) < to_unsigned(v_visible, vcounter'length) or is_prerender_line) then
       if hcounter(0) = '0' then
         h_logical := to_integer(unsigned(hcounter(9 downto 1))) +
                      clamp_scroll(scroll_x, max_scroll_x);

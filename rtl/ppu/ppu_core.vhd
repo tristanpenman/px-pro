@@ -1,6 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use work.ppu_timing.all;
 
 entity ppu_core is
   port (
@@ -38,9 +39,6 @@ architecture rtl of ppu_core is
       douta : out std_logic_vector(7 downto 0)
     );
   end component;
-
-  constant ht_vis   : integer := 640;
-  constant ht_total : integer := 800;
 
   constant palette_base : integer := 16#4000#;
   constant palette_len  : integer := 24;
@@ -161,7 +159,7 @@ begin
 
   -- Read every second pixel.
   line_buffer_read_index <= hcounter(9 downto 1)
-    when unsigned(hcounter) < to_unsigned(ht_vis, hcounter'length)
+    when unsigned(hcounter) < to_unsigned(h_visible, hcounter'length)
     else (others => '0');
 
   -- Alternate display buffers every second line while the renderer fills the other buffer.
@@ -169,7 +167,7 @@ begin
 
   -- Start writing from left again once the VGA scan reaches the right edge.
   line_buffer_reset_write_index <= '1'
-    when unsigned(hcounter) = to_unsigned(ht_total - 1, hcounter'length)
+    when unsigned(hcounter) = to_unsigned(h_total - 1, hcounter'length)
     else '0';
 
   u_tile_renderer: entity work.ppu_tile_renderer

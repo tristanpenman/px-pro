@@ -20,7 +20,7 @@ This approach creates multiple asynchronous clock domains and violates FPGA cloc
 
 ## De-duplicate common logic with reusable packages and generics
 
-Instead of copying constants across multiple designs, factor recurring structures into shared packages (e.g. a `vga_timing_pkg` with records for 640×480/800×600) so that updates happen in one place and to avoid cloning files across different parts of the project.
+Instead of copying constants across multiple designs, put them in a shared package so that updates happen in one place. The `ppu_timing` package defines the VGA timing constants used by the PPU.
 
 ## Strengthen verification
 
