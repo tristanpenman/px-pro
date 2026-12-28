@@ -19,17 +19,52 @@ entity ppu_core is
 end ppu_core;
 
 architecture rtl of ppu_core is
+  component tilemap
+    port (
+      clka  : in std_logic;
+      wea   : in std_logic_vector(0 downto 0);
+      addra : in std_logic_vector(10 downto 0);
+      dina  : in std_logic_vector(7 downto 0);
+      douta : out std_logic_vector(7 downto 0)
+    );
+  end component;
+
+  component tiledata
+    port (
+      clka  : in std_logic;
+      wea   : in std_logic_vector(0 downto 0);
+      addra : in std_logic_vector(12 downto 0);
+      dina  : in std_logic_vector(7 downto 0);
+      douta : out std_logic_vector(7 downto 0)
+    );
+  end component;
+
   constant ht_vis   : integer := 640;
   constant ht_total : integer := 800;
 
   constant palette_base : integer := 16#4000#;
   constant palette_len  : integer := 24;
+  constant tilemap_base : integer := palette_base + palette_len;
+  constant tilemap_len  : integer := 64 * 32;
 
   signal hcounter : std_logic_vector(9 downto 0);
   signal vcounter : std_logic_vector(9 downto 0);
 
   signal ppu_mem_addr : std_logic_vector(15 downto 0);
   signal ppu_mem_data : std_logic_vector(7 downto 0);
+
+  signal tilemap_sel     : std_logic;
+  signal tilemap_we      : std_logic_vector(0 downto 0);
+  signal tilemap_addr    : std_logic_vector(10 downto 0);
+  signal tilemap_data_in : std_logic_vector(7 downto 0);
+  signal tilemap_data    : std_logic_vector(7 downto 0);
+
+  -- TODO: Not yet wired up
+  signal tiledata_sel     : std_logic;
+  signal tiledata_we      : std_logic_vector(0 downto 0);
+  signal tiledata_addr    : std_logic_vector(12 downto 0);
+  signal tiledata_data_in : std_logic_vector(7 downto 0);
+  signal tiledata_data    : std_logic_vector(7 downto 0);
 
   type palette_ram_t is array (0 to palette_len - 1) of std_logic_vector(7 downto 0);
 
@@ -53,12 +88,19 @@ architecture rtl of ppu_core is
 begin
   ppu_mem_data <= (others => '0');
 
+  tilemap_sel <= '1' when unsigned(bus_addr) >= to_unsigned(tilemap_base, bus_addr'length) and
+                          unsigned(bus_addr) < to_unsigned(tilemap_base + tilemap_len, bus_addr'length)
+                 else '0';
+  tilemap_we(0) <= bus_sel and tilemap_sel and not bus_rw_n;
+  tilemap_addr <= std_logic_vector(resize(unsigned(bus_addr) - tilemap_base, tilemap_addr'length));
+  tilemap_data_in <= bus_data_in;
+
   palette_colour_0 <= palette_ram(1)(3 downto 0) & palette_ram(0);
   palette_colour_1 <= palette_ram(2) & palette_ram(1)(7 downto 4);
   palette_colour_2 <= palette_ram(4)(3 downto 0) & palette_ram(3);
   palette_colour_3 <= palette_ram(5) & palette_ram(4)(7 downto 4);
 
-  do_bus_read: process(bus_addr, scroll_x, scroll_y, palette_ram)
+  do_bus_read: process(bus_addr, scroll_x, scroll_y, palette_ram, tilemap_sel, tilemap_data)
     variable palette_offset : integer;
   begin
     bus_data_out <= (others => '0');
@@ -66,6 +108,8 @@ begin
 
     if palette_offset >= 0 and palette_offset < palette_len then
       bus_data_out <= palette_ram(palette_offset);
+    elsif tilemap_sel = '1' then
+      bus_data_out <= tilemap_data;
     else
       case bus_addr is
         when x"2000" =>
@@ -161,5 +205,23 @@ begin
       blue     => blue,
       hsync    => hsync,
       vsync    => vsync
+    );
+
+  u_tilemap : tilemap
+    port map(
+      clka  => clk,
+      wea   => tilemap_we,
+      addra => tilemap_addr(10 downto 0),
+      dina  => tilemap_data_in,
+      douta => tilemap_data
+    );
+
+  u_tiledata : tiledata
+    port map(
+      clka  => clk,
+      wea   => tiledata_we,
+      addra => tiledata_addr(12 downto 0),
+      dina  => tiledata_data_in,
+      douta => tiledata_data
     );
 end rtl;
