@@ -39,6 +39,25 @@
   <script>
     const statusElement = document.getElementById('status');
     const canvasElement = document.getElementById('canvas');
+    const romFileInput = document.getElementById('rom-file-input');
+
+    romFileInput.addEventListener('change', async () => {
+      const file = romFileInput.files[0];
+      if (!file) {
+        return;
+      }
+
+      try {
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const romPath = '/tmp/px-pro-upload.rom';
+        Module.FS.writeFile(romPath, bytes);
+        Module.print(`ROM file staged at ${romPath}`);
+      } catch (error) {
+        Module.printErr(`Failed to stage ROM file: ${error}`);
+      } finally {
+        romFileInput.value = '';
+      }
+    });
 
     var Module = {
       canvas: canvasElement,

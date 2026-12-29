@@ -155,6 +155,7 @@ if(EMSCRIPTEN)
         "-sFULL_ES2=1"
         "-sALLOW_MEMORY_GROWTH=1"
         "-sSTACK_SIZE=1048576"
+        "-sEXPORTED_RUNTIME_METHODS=FS"
     )
     configure_file(web/index.html index.html COPYONLY)
 else()
