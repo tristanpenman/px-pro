@@ -69,7 +69,12 @@ void resetCpuState()
 void openRom()
 {
 #if defined(PX_EMSCRIPTEN)
-    g_windowState.statusMessage = "ROM loading is not available in the web build";
+    EM_ASM({
+        const input = document.getElementById("rom-file-input");
+        if (input) {
+            input.click();
+        }
+    });
 #else
     if (!g_windowState.fileDialogAvailable) {
         g_windowState.statusMessage = "File chooser is not available";
@@ -111,7 +116,12 @@ void generateMainMenuBar()
 {
     if (ImGui::BeginMainMenuBar()) {
         if (ImGui::BeginMenu("File")) {
-            if (ImGui::MenuItem("Open ROM", nullptr, false, g_windowState.fileDialogAvailable)) {
+#if defined(PX_EMSCRIPTEN)
+            constexpr bool kOpenRomEnabled = true;
+#else
+            const bool kOpenRomEnabled = g_windowState.fileDialogAvailable;
+#endif
+            if (ImGui::MenuItem("Open ROM", nullptr, false, kOpenRomEnabled)) {
                 openRom();
             }
             ImGui::EndMenu();

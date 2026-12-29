@@ -35,6 +35,7 @@
 <body>
   <div id="status">Loading PX Pro…</div>
   <canvas id="canvas" oncontextmenu="event.preventDefault()"></canvas>
+  <input id="rom-file-input" type="file" accept=".rom,.bin" hidden>
   <script>
     const statusElement = document.getElementById('status');
     const canvasElement = document.getElementById('canvas');
