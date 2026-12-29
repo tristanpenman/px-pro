@@ -1,4 +1,4 @@
-name: Desktop
+name: Desktop build
 
 on:
   push:
