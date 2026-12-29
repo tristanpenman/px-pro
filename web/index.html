@@ -56,7 +56,7 @@
         }
         Module.print(`Loaded ROM file from ${romPath}`);
       } catch (error) {
-        Module.printErr(`Failed to stage ROM file: ${error}`);
+        Module.printErr(`Failed to load ROM file: ${error}`);
       } finally {
         romFileInput.value = '';
       }

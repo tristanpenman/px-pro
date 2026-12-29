@@ -536,7 +536,14 @@ void generateFramebufferWindow()
 #if defined(PX_EMSCRIPTEN)
 extern "C" EMSCRIPTEN_KEEPALIVE int pxLoadUploadedRom()
 {
-    return g_bus.load("/tmp/px-pro-upload.rom") ? 1 : 0;
+    if (!g_bus.load("/tmp/px-pro-upload.rom")) {
+        g_windowState.statusMessage = "Failed to load uploaded ROM";
+        return 0;
+    }
+
+    resetCpuState();
+    g_windowState.statusMessage = "Loaded uploaded ROM";
+    return 1;
 }
 #endif
 
