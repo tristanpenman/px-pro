@@ -200,4 +200,6 @@ This might change. I'm dumping this here to keep me sane while the project initi
 
 ## License
 
-This project is distributed under the 3-Clause BSD License. See the LICENSE file for more information.
+Project-owned source code and documentation are distributed under the MIT License in [LICENSE](LICENSE).
+
+Third-party files retain their own licenses and notices. In particular, the T65 CPU core in `rtl/cpu/T65` has its own BSD-style license, and generated Xilinx IP files in `rtl/project/ipcore_dir` are subject to the Xilinx terms included in those files. The MIT License does not replace or relicense those materials.
