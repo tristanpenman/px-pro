@@ -51,7 +51,10 @@
         const bytes = new Uint8Array(await file.arrayBuffer());
         const romPath = '/tmp/px-pro-upload.rom';
         Module.FS.writeFile(romPath, bytes);
-        Module.print(`ROM file staged at ${romPath}`);
+        if (Module._pxLoadUploadedRom() === 0) {
+          throw new Error('The emulator could not load the selected ROM.');
+        }
+        Module.print(`Loaded ROM file from ${romPath}`);
       } catch (error) {
         Module.printErr(`Failed to stage ROM file: ${error}`);
       } finally {

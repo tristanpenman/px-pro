@@ -533,6 +533,13 @@ void generateFramebufferWindow()
 
 }  // namespace
 
+#if defined(PX_EMSCRIPTEN)
+extern "C" EMSCRIPTEN_KEEPALIVE int pxLoadUploadedRom()
+{
+    return g_bus.load("/tmp/px-pro-upload.rom") ? 1 : 0;
+}
+#endif
+
 int mainWindow()
 {
     glfwSetErrorCallback(glfwErrorCallback);
