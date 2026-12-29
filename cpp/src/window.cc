@@ -1,5 +1,6 @@
 #include "window.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <exception>
 #include <string>
@@ -11,6 +12,7 @@
 
 #if defined(PX_EMSCRIPTEN)
 #include <emscripten.h>
+#include <emscripten/html5.h>
 #endif
 
 #include "imgui.h"
@@ -46,7 +48,7 @@ struct WindowState
     bool halted = false;
     bool running = false;
     bool fileDialogAvailable = false;
-    bool dockInitialized = false;
+    int dockLayoutMode = -1;
     GLuint framebufferTexture = 0;
     std::string errorMessage;
     std::string statusMessage;
@@ -143,42 +145,58 @@ void generateDockLayout()
     const ImGuiID dockId = ImGui::GetID("MainDock");
     ImGui::DockSpace(dockId, ImVec2(0.0f, 0.0f), ImGuiDockNodeFlags_None);
 
-    // Dock initialization is persistent application UI state.
-    if (!g_windowState.dockInitialized) {
-        g_windowState.dockInitialized = true;
+    const bool narrowLayout = viewport->WorkSize.x < 900.0f;
+    const int layoutMode = narrowLayout ? 0 : 1;
+    if (g_windowState.dockLayoutMode != layoutMode) {
+        g_windowState.dockLayoutMode = layoutMode;
 
         ImGui::DockBuilderRemoveNode(dockId);
         ImGui::DockBuilderAddNode(dockId, ImGuiDockNodeFlags_DockSpace);
         ImGui::DockBuilderSetNodeSize(dockId, viewport->WorkSize);
 
-        // Right side gets fixed starting proportions
-        ImGuiID leftNode = dockId;
-        constexpr float kDesiredWidth = 680.0f; // in pixels
-        const ImGuiDockNode* parentNode = ImGui::DockBuilderGetNode(dockId);
-        const float ratio = kDesiredWidth / parentNode->Size.x;
-        const ImGuiID rightNode = ImGui::DockBuilderSplitNode(leftNode, ImGuiDir_Right, ratio, nullptr, &leftNode);
+        if (narrowLayout) {
+            // Tabs keep each tool usable when the viewport is too narrow for columns.
+            ImGui::DockBuilderDockWindow(kDisassemblyWindowName, dockId);
+            ImGui::DockBuilderDockWindow(kMemoryWindowName, dockId);
+            ImGui::DockBuilderDockWindow(kFramebufferWindowName, dockId);
+            ImGui::DockBuilderDockWindow(kCpuWindowName, dockId);
+            ImGui::DockBuilderDockWindow("ROM", dockId);
+            ImGui::DockBuilderDockWindow("FB", dockId);
+        } else {
+            ImGuiID leftNode = dockId;
+            const ImGuiDockNode* parentNode = ImGui::DockBuilderGetNode(dockId);
+            const float desiredRightWidth = std::min(680.0f, parentNode->Size.x * 0.45f);
+            const float ratio = std::max(0.30f, desiredRightWidth / parentNode->Size.x);
+            const ImGuiID rightNode = ImGui::DockBuilderSplitNode(
+                leftNode,
+                ImGuiDir_Right,
+                ratio,
+                nullptr,
+                &leftNode);
 
-        // Left side: disassembly (top) + resizable raw memory (bottom)
-        ImGuiID memoryNode = leftNode;
-        const ImGuiID disassemblyNode = ImGui::DockBuilderSplitNode(
-            memoryNode,
-            ImGuiDir_Up,
-            0.62f,
-            nullptr,
-            &memoryNode);
+            ImGuiID memoryNode = leftNode;
+            const ImGuiID disassemblyNode = ImGui::DockBuilderSplitNode(
+                memoryNode,
+                ImGuiDir_Up,
+                0.62f,
+                nullptr,
+                &memoryNode);
 
-        // Right side: framebuffer (top) + CPU status (bottom)
-        ImGuiID cpuNode = rightNode;
-        const ImGuiID framebufferNode = ImGui::DockBuilderSplitNode(cpuNode, ImGuiDir_Up, 0.75f, nullptr, &cpuNode);
+            ImGuiID cpuNode = rightNode;
+            const ImGuiID framebufferNode = ImGui::DockBuilderSplitNode(
+                cpuNode,
+                ImGuiDir_Up,
+                0.75f,
+                nullptr,
+                &cpuNode);
 
-        ImGui::DockBuilderDockWindow(kDisassemblyWindowName, disassemblyNode);
-        ImGui::DockBuilderDockWindow(kMemoryWindowName, memoryNode);
-        ImGui::DockBuilderDockWindow(kFramebufferWindowName, framebufferNode);
-        ImGui::DockBuilderDockWindow(kCpuWindowName, cpuNode);
-
-        // Optional extra windows can float and be docked by the user.
-        ImGui::DockBuilderDockWindow("ROM", memoryNode);
-        ImGui::DockBuilderDockWindow("FB", memoryNode);
+            ImGui::DockBuilderDockWindow(kDisassemblyWindowName, disassemblyNode);
+            ImGui::DockBuilderDockWindow(kMemoryWindowName, memoryNode);
+            ImGui::DockBuilderDockWindow(kFramebufferWindowName, framebufferNode);
+            ImGui::DockBuilderDockWindow(kCpuWindowName, cpuNode);
+            ImGui::DockBuilderDockWindow("ROM", memoryNode);
+            ImGui::DockBuilderDockWindow("FB", memoryNode);
+        }
 
         ImGui::DockBuilderFinish(dockId);
     }
@@ -190,6 +208,22 @@ void glfwErrorCallback(const int error, const char* description)
 {
     std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
 }
+
+#if defined(PX_EMSCRIPTEN)
+EM_BOOL resizeCanvas(int, const EmscriptenUiEvent*, void* userData)
+{
+    double width = 0.0;
+    double height = 0.0;
+    if (emscripten_get_element_css_size("#canvas", &width, &height) == EMSCRIPTEN_RESULT_SUCCESS) {
+        glfwSetWindowSize(
+            static_cast<GLFWwindow*>(userData),
+            std::max(1, static_cast<int>(width)),
+            std::max(1, static_cast<int>(height)));
+    }
+
+    return EM_FALSE;
+}
+#endif
 
 void generateMainMenuBar();
 void generateStatusBar(const ImGuiIO& io);
@@ -510,7 +544,21 @@ int mainWindow()
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
 #endif
 
-    GLFWwindow* window = glfwCreateWindow(1280, 720, "PX Pro", nullptr, nullptr);
+#if defined(PX_EMSCRIPTEN)
+    int windowWidth = 1280;
+    int windowHeight = 720;
+    double canvasWidth = 0.0;
+    double canvasHeight = 0.0;
+    if (emscripten_get_element_css_size("#canvas", &canvasWidth, &canvasHeight) == EMSCRIPTEN_RESULT_SUCCESS) {
+        windowWidth = std::max(1, static_cast<int>(canvasWidth));
+        windowHeight = std::max(1, static_cast<int>(canvasHeight));
+    }
+#else
+    constexpr int windowWidth = 1280;
+    constexpr int windowHeight = 720;
+#endif
+
+    GLFWwindow* window = glfwCreateWindow(windowWidth, windowHeight, "PX Pro", nullptr, nullptr);
     if (!window) {
         glfwTerminate();
         return 1;
@@ -556,6 +604,7 @@ int mainWindow()
     // ---------------------------------------------------------
 
 #if defined(PX_EMSCRIPTEN)
+    emscripten_set_resize_callback(EMSCRIPTEN_EVENT_TARGET_WINDOW, window, EM_TRUE, resizeCanvas);
     emscripten_set_main_loop_arg(
         [](void* context) {
             renderFrame(static_cast<GLFWwindow*>(context));
