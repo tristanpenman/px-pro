@@ -66,6 +66,17 @@ void resetCpuState()
     g_windowState.errorMessage.clear();
 }
 
+void haltCpu(const char* errorMessage)
+{
+    g_machine.stop();
+    g_windowState.halted = true;
+    g_windowState.errorMessage = errorMessage;
+
+    char statusMessage[32];
+    std::snprintf(statusMessage, sizeof(statusMessage), "CPU halted at $%04X", g_cpu.getRegPC());
+    g_windowState.statusMessage = std::string(statusMessage) + ": " + errorMessage;
+}
+
 void openRom()
 {
 #if defined(PX_EMSCRIPTEN)
@@ -296,11 +307,9 @@ void generateCpuWindow()
             g_cpu.step();
             g_windowState.cycleCount++;
         } catch (const std::exception& ex) {
-            g_windowState.halted = true;
-            g_windowState.errorMessage = ex.what();
+            haltCpu(ex.what());
         } catch (...) {
-            g_windowState.halted = true;
-            g_windowState.errorMessage = "Unknown error while processing instruction";
+            haltCpu("Unknown error while processing instruction");
         }
     }
 
@@ -319,13 +328,9 @@ void generateCpuWindow()
         try {
             g_windowState.cycleCount += static_cast<std::uint64_t>(g_machine.update(Machine::Clock::now()));
         } catch (const std::exception& ex) {
-            g_windowState.halted = true;
-            g_machine.stop();
-            g_windowState.errorMessage = ex.what();
+            haltCpu(ex.what());
         } catch (...) {
-            g_windowState.halted = true;
-            g_machine.stop();
-            g_windowState.errorMessage = "Unknown error while processing instruction";
+            haltCpu("Unknown error while processing instruction");
         }
     }
 
