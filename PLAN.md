@@ -66,6 +66,13 @@ My current goal with this project is to implement a basic tile renderer, and res
   - ~~Basic window~~
   - ~~Memory inspector~~
   - ~~Step-by-step debugger~~
+- Web ROM loading
+  - Add a browser file input for `.rom` and `.bin` files and trigger it from the Open ROM menu
+  - Write the selected bytes to Emscripten's virtual filesystem
+  - Export a C++ entry point that loads the uploaded path through `Bus::load`
+  - Reset CPU and machine timing after a successful load and show load errors in the status bar
+  - Enable Open ROM in the web build
+  - Verify selecting and replacing ROMs, and cancelling the file picker, in a browser
 - Tests
   - Basic file IO to read rom into memory
   - Simple programs
