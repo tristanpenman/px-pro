@@ -5,12 +5,22 @@
 #include <string>
 
 #include <GLFW/glfw3.h>
+#if !defined(PX_EMSCRIPTEN)
 #include <nfd.h>
+#endif
+
+#if defined(PX_EMSCRIPTEN)
+#include <emscripten.h>
+#endif
 
 #include "imgui.h"
 #include "imgui_internal.h"
 #include "backends/imgui_impl_glfw.h"
+#if defined(PX_EMSCRIPTEN)
+#include "backends/imgui_impl_opengl3.h"
+#else
 #include "backends/imgui_impl_opengl2.h"
+#endif
 
 #include "bus.h"
 #include "cpu.h"
@@ -56,6 +66,9 @@ void resetCpuState()
 
 void openRom()
 {
+#if defined(PX_EMSCRIPTEN)
+    g_windowState.statusMessage = "ROM loading is not available in the web build";
+#else
     if (!g_windowState.fileDialogAvailable) {
         g_windowState.statusMessage = "File chooser is not available";
         return;
@@ -89,6 +102,7 @@ void openRom()
     } else {
         g_windowState.statusMessage = "Failed to load ROM: " + romPath;
     }
+#endif
 }
 
 void generateMainMenuBar()
@@ -175,6 +189,52 @@ void generateDockLayout()
 void glfwErrorCallback(const int error, const char* description)
 {
     std::fprintf(stderr, "GLFW Error %d: %s\n", error, description);
+}
+
+void generateMainMenuBar();
+void generateStatusBar(const ImGuiIO& io);
+void generateDockLayout();
+void generateDisassemblyWindow();
+void generateMemoryWindow(const char* name, uint16_t baseAddr, size_t byteCount);
+void generateCpuWindow();
+void generateFramebufferWindow();
+
+void renderFrame(GLFWwindow* window)
+{
+    glfwPollEvents();
+
+#if defined(PX_EMSCRIPTEN)
+    ImGui_ImplOpenGL3_NewFrame();
+#else
+    ImGui_ImplOpenGL2_NewFrame();
+#endif
+    ImGui_ImplGlfw_NewFrame();
+    ImGui::NewFrame();
+
+    ImGuiIO& io = ImGui::GetIO();
+    generateMainMenuBar();
+    generateStatusBar(io);
+    generateDockLayout();
+    generateDisassemblyWindow();
+    generateMemoryWindow(kMemoryWindowName, 0, 0x0800);
+    generateMemoryWindow("ROM", 0x8000, 0x8000);
+    generateMemoryWindow("FB", 0x4000, 0x1C200);
+    generateCpuWindow();
+    generateFramebufferWindow();
+
+    ImGui::Render();
+    int displayWidth = 0;
+    int displayHeight = 0;
+    glfwGetFramebufferSize(window, &displayWidth, &displayHeight);
+    glViewport(0, 0, displayWidth, displayHeight);
+    glClearColor(kClearColor.x, kClearColor.y, kClearColor.z, kClearColor.w);
+    glClear(GL_COLOR_BUFFER_BIT);
+#if defined(PX_EMSCRIPTEN)
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+#else
+    ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
+#endif
+    glfwSwapBuffers(window);
 }
 
 void generateCpuWindow()
@@ -381,8 +441,13 @@ void generateFramebufferWindow()
         glBindTexture(GL_TEXTURE_2D, g_windowState.framebufferTexture);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+#if defined(PX_EMSCRIPTEN)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+#else
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
+#endif
         glBindTexture(GL_TEXTURE_2D, g_windowState.framebufferTexture);
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
         glTexImage2D(
@@ -436,10 +501,14 @@ int mainWindow()
         return 1;
     }
 
-    // For OpenGL 2.1-style context (works fine with imgui_impl_opengl2)
-    // Don't request core profile here; compatibility context is fine.
+    // Desktop uses OpenGL 2.1; Emscripten provides a WebGL 1 context.
+#if defined(PX_EMSCRIPTEN)
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 0);
+#else
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 2);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 1);
+#endif
 
     GLFWwindow* window = glfwCreateWindow(1280, 720, "PX Pro", nullptr, nullptr);
     if (!window) {
@@ -456,16 +525,21 @@ int mainWindow()
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
 
     // Style
     ImGui::StyleColorsDark();
 
     // Platform / Renderer bindings
     ImGui_ImplGlfw_InitForOpenGL(window, true);
+#if defined(PX_EMSCRIPTEN)
+    ImGui_ImplOpenGL3_Init("#version 100");
+#else
     ImGui_ImplOpenGL2_Init();
+#endif
 
+#if !defined(PX_EMSCRIPTEN)
+    // TODO: Find an alternative that works with Emscripten
     if (NFD_Init() == NFD_OKAY) {
         g_windowState.fileDialogAvailable = true;
     } else {
@@ -473,52 +547,41 @@ int mainWindow()
         g_windowState.statusMessage =
             std::string("Failed to initialize file chooser: ") + (error ? error : "unknown error");
     }
+#endif
 
     // ---------------------------------------------------------
     // Main loop
     // ---------------------------------------------------------
 
+#if defined(PX_EMSCRIPTEN)
+    emscripten_set_main_loop_arg(
+        [](void* context) {
+            renderFrame(static_cast<GLFWwindow*>(context));
+        },
+        window,
+        0,
+        true);
+#else
     while (!glfwWindowShouldClose(window)) {
-        // Poll events
-        glfwPollEvents();
-
-        // Start new ImGui frame
-        ImGui_ImplOpenGL2_NewFrame();
-        ImGui_ImplGlfw_NewFrame();
-        ImGui::NewFrame();
-
-        generateMainMenuBar();
-        generateStatusBar(io);
-        generateDockLayout();
-        generateDisassemblyWindow();
-        generateMemoryWindow(kMemoryWindowName, 0, 0x0800);
-        generateMemoryWindow("ROM", 0x8000, 0x8000);
-        generateMemoryWindow("FB", 0x4000, 0x1C200);
-        generateCpuWindow();
-        generateFramebufferWindow();
-
-        // Rendering
-        ImGui::Render();
-        int displayWidth, displayHeight;
-        glfwGetFramebufferSize(window, &displayWidth, &displayHeight);
-        glViewport(0, 0, displayWidth, displayHeight);
-        glClearColor(kClearColor.x, kClearColor.y, kClearColor.z, kClearColor.w);
-        glClear(GL_COLOR_BUFFER_BIT);
-
-        ImGui_ImplOpenGL2_RenderDrawData(ImGui::GetDrawData());
-
-        glfwSwapBuffers(window);
+        renderFrame(window);
     }
+#endif
 
     // ---------------------------------------------------------
     // Cleanup
     // ---------------------------------------------------------
 
+#if defined(PX_EMSCRIPTEN)
+    ImGui_ImplOpenGL3_Shutdown();
+#else
     ImGui_ImplOpenGL2_Shutdown();
+#endif
     ImGui_ImplGlfw_Shutdown();
+#if !defined(PX_EMSCRIPTEN)
     if (g_windowState.fileDialogAvailable) {
         NFD_Quit();
     }
+#endif
     ImGui::DestroyContext();
 
     glfwDestroyWindow(window);

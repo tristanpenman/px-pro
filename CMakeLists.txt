@@ -13,7 +13,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # System dependencies
-find_package(OpenGL REQUIRED)
+if(NOT EMSCRIPTEN)
+    find_package(OpenGL REQUIRED)
+endif()
 
 # Easier than Git submodules
 include(FetchContent)
@@ -55,14 +57,16 @@ if(UNIX AND NOT APPLE)
     endif()
 endif()
 
-FetchContent_Declare(
-    glfw
-    GIT_REPOSITORY https://github.com/glfw/glfw.git
-    GIT_TAG 3.4
-)
-FetchContent_MakeAvailable(glfw)
+if(NOT EMSCRIPTEN)
+    FetchContent_Declare(
+        glfw
+        GIT_REPOSITORY https://github.com/glfw/glfw.git
+        GIT_TAG 3.4
+    )
+    FetchContent_MakeAvailable(glfw)
 
-set(GLFW_DIR ${glfw_SOURCE_DIR}/include)
+    set(GLFW_DIR ${glfw_SOURCE_DIR}/include)
+endif()
 
 # -----------------------------------------------------------------------------
 # Dear ImGui
@@ -83,16 +87,25 @@ add_library(imgui
     ${IMGUI_DIR}/imgui_tables.cpp
     ${IMGUI_DIR}/imgui_widgets.cpp
 
-    # Backends: GLFW + OpenGL2
+    # Backends: GLFW + OpenGL
     ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp
-    ${IMGUI_DIR}/backends/imgui_impl_opengl2.cpp
 )
+
+if(EMSCRIPTEN)
+    target_sources(imgui PRIVATE ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp)
+    target_compile_definitions(imgui PUBLIC IMGUI_IMPL_OPENGL_ES2 GLFW_INCLUDE_ES2)
+else()
+    target_sources(imgui PRIVATE ${IMGUI_DIR}/backends/imgui_impl_opengl2.cpp)
+endif()
 
 target_include_directories(imgui PUBLIC
     ${IMGUI_DIR}
     ${IMGUI_DIR}/backends
-    ${GLFW_DIR}
 )
+
+if(NOT EMSCRIPTEN)
+    target_include_directories(imgui PUBLIC ${GLFW_DIR})
+endif()
 
 # -----------------------------------------------------------------------------
 # Native File Dialog
@@ -101,12 +114,14 @@ target_include_directories(imgui PUBLIC
 set(NFD_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(NFD_INSTALL OFF CACHE BOOL "" FORCE)
 
-FetchContent_Declare(
-    nfd
-    GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
-    GIT_TAG v1.3.0
-)
-FetchContent_MakeAvailable(nfd)
+if(NOT EMSCRIPTEN)
+    FetchContent_Declare(
+        nfd
+        GIT_REPOSITORY https://github.com/btzy/nativefiledialog-extended.git
+        GIT_TAG v1.3.0
+    )
+    FetchContent_MakeAvailable(nfd)
+endif()
 
 # -----------------------------------------------------------------------------
 # PX Emulator
@@ -131,12 +146,19 @@ target_compile_definitions(px-emu PRIVATE
     "GL_SILENCE_DEPRECATION"
 )
 
-target_link_libraries(px-emu PRIVATE
-    imgui
-    glfw
-    nfd
-    OpenGL::GL
-)
+target_link_libraries(px-emu PRIVATE imgui)
+
+if(EMSCRIPTEN)
+    target_compile_definitions(px-emu PRIVATE PX_EMSCRIPTEN GLFW_INCLUDE_ES2)
+    target_link_options(px-emu PRIVATE
+        "-sUSE_GLFW=3"
+        "-sFULL_ES2=1"
+        "-sALLOW_MEMORY_GROWTH=1"
+    )
+    configure_file(web/index.html index.html COPYONLY)
+else()
+    target_link_libraries(px-emu PRIVATE glfw nfd OpenGL::GL)
+endif()
 
 add_subdirectory(roms)
 

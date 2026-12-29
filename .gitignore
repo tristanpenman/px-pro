@@ -105,6 +105,7 @@ a.out
 # CMake
 build
 build-*/
+embuild/
 cmake-build-*
 
 # ImGUI

@@ -1,0 +1,10 @@
+services:
+  emscripten:
+    image: emscripten/emsdk:6.0.13
+    working_dir: /workspace
+    volumes:
+      - .:/workspace
+      - emscripten-cache:/emsdk/upstream/emscripten/cache
+
+volumes:
+  emscripten-cache:
