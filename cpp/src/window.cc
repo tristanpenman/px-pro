@@ -517,7 +517,9 @@ int mainWindow()
     }
 
     glfwMakeContextCurrent(window);
+#if !defined(PX_EMSCRIPTEN)
     glfwSwapInterval(1); // Enable vsync
+#endif
 
     // ---------------------------------------------------------
     // Setup Dear ImGui context

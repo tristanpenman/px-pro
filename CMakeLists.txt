@@ -154,6 +154,7 @@ if(EMSCRIPTEN)
         "-sUSE_GLFW=3"
         "-sFULL_ES2=1"
         "-sALLOW_MEMORY_GROWTH=1"
+        "-sSTACK_SIZE=1048576"
     )
     configure_file(web/index.html index.html COPYONLY)
 else()
