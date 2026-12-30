@@ -4,19 +4,15 @@ The _PX Pro_ is an 8-bit inspired game console, based on the [Papilio Pro](https
 
 ## Project Goals
 
-- The aim of this project is to implement a simple computer architecture, capable of operating as a game console, or running a simple operating system (DOS-like).
-- The system should be modelled on an existing CPU architecture, such as the 6502, to keep things a bit simpler. Graphics should be based on a sprite engine, similar to the [NES PPU](https://www.nesdev.org/wiki/PPU).
+The aim of this project is to implement a simple computer architecture, capable of operating as a game console, or running a simple operating system. The system should be modelled on an existing CPU architecture, such as the 6502, to ensure availability of easily-adapted source code.
 
-The PX's main departure from 8-bit consoles is improved colour support - 4096 in total - but it is still palette-based. It also aims to produce 320x240 output, upscaled to 640x480 VGA.
+Graphics should be based on a sprite engine, similar to the [NES PPU](https://www.nesdev.org/wiki/PPU). The PX's main departure from classic 8-bit consoles is improved colour support - 4096 in total - but it is still palette-based. It also aims to produce 320x240 output, upscaled to 640x480 VGA.
 
-## Motivation
+## Emulator
 
-From a personal perspective, there are a number of things I want to learn from this project:
+The project includes an emulator that can be run as a desktop application. It can be built for the web using [Emscripten](https://emscripten.org/). The emulator is written in C++ and uses [Dear ImGui](https://github.com/ocornut/imgui) for layout and UI components:
 
-* End-to-end FPGA system design
-* How to build an emulator
-* How to design a versatile sprite engine
-* CAD for 3D printing (to build a case)
+![Emulator](images/emulator.png)
 
 ## FPGA
 
@@ -24,7 +20,7 @@ The Papilio Pro features a [Xilinx Spartan 6 LX FPGA](https://docs.amd.com/v/u/e
 
 The development board allows expansion via 48 I/O pins:
 
-![Papilio Pro](doc/papilio-pro.jpg)
+![Papilio Pro](images/papilio-pro.jpg)
 
 Key capabilities:
 
@@ -43,7 +39,7 @@ For the **Spartan-6 LX9 (XC6SLX9)** specifically:
 
 The current prototype makes use of the Papilio Arcade MegaWing, which provides a range of I/O ports:
 
-![Arcade MegaWing](doc/arcade-megawing.jpg)
+![Arcade MegaWing](images/arcade-megawing.jpg)
 
 The MegaWing connects directly to the Papilio Pro via GPIO pins, and provides two SEGA-style controller ports, two PS/2 ports and a 3.5 audio jack.
 
