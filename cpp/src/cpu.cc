@@ -161,7 +161,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {},
     {},
     {},
-    {},
+    { "TXA", op<&CPU::TXA>(), addrMode<&CPU::IMP>(), 2 }, // 0x8A
     {},
     { "STY", op<&CPU::STY>(), addrMode<&CPU::ABS>(), 4 }, // 0x8C
     { "STA", op<&CPU::STA>(), addrMode<&CPU::ABS>(), 4 }, // 0x8D
@@ -177,7 +177,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {}, // 0x95
     { "STX", op<&CPU::STX>(), addrMode<&CPU::ZPY>(), 4 }, // 0x96
     {}, // 0x97
-    {}, // 0x98
+    { "TYA", op<&CPU::TYA>(), addrMode<&CPU::IMP>(), 2 }, // 0x98
     { "STA", op<&CPU::STA>(), addrMode<&CPU::ABY>(), 5 }, // 0x99
     { "TXS", op<&CPU::TXS>(), addrMode<&CPU::IMP>(), 2 }, // 0x9A
     {},
@@ -195,7 +195,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ZP0>(), 3 }, // 0xA5
     { "LDX", op<&CPU::LDX>(), addrMode<&CPU::ZP0>(), 3 }, // 0xA6
     {}, // 0xA7
-    {}, // 0xA8
+    { "TAY", op<&CPU::TAY>(), addrMode<&CPU::IMP>(), 2 }, // 0xA8
     { "LDA", op<&CPU::LDA>(), addrMode<&CPU::IMM>(), 2 }, // 0xA9
     { "TAX", op<&CPU::TAX>(), addrMode<&CPU::IMP>(), 2 }, // 0xAA
     {}, // 0xAB
@@ -215,7 +215,7 @@ std::vector<CPU::Instruction> CPU::lookup_{
     {}, // 0xB7
     { "CLV", op<&CPU::CLV>(), addrMode<&CPU::IMP>(), 2 }, // 0xB8
     { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ABY>(), 4 }, // 0xB9
-    {}, // 0xBA
+    { "TSX", op<&CPU::TSX>(), addrMode<&CPU::IMP>(), 2 }, // 0xBA
     {}, // 0xBB
     { "LDY", op<&CPU::LDY>(), addrMode<&CPU::ABX>(), 4 }, // 0xBC
     { "LDA", op<&CPU::LDA>(), addrMode<&CPU::ABX>(), 4 }, // 0xBD
@@ -876,9 +876,49 @@ uint8_t CPU::TAX()
     return 0;
 }
 
+uint8_t CPU::TAY()
+{
+    y_ = a_;
+
+    setStatusFlag(kZero, y_ == 0);
+    setStatusFlag(kNegative, y_ & 0x80);
+
+    return 0;
+}
+
+uint8_t CPU::TSX()
+{
+    x_ = sp_;
+
+    setStatusFlag(kZero, x_ == 0);
+    setStatusFlag(kNegative, x_ & 0x80);
+
+    return 0;
+}
+
+uint8_t CPU::TXA()
+{
+    a_ = x_;
+
+    setStatusFlag(kZero, a_ == 0);
+    setStatusFlag(kNegative, a_ & 0x80);
+
+    return 0;
+}
+
 uint8_t CPU::TXS()
 {
     setRegSP(x_);
+    return 0;
+}
+
+uint8_t CPU::TYA()
+{
+    a_ = y_;
+
+    setStatusFlag(kZero, a_ == 0);
+    setStatusFlag(kNegative, a_ & 0x80);
+
     return 0;
 }
 

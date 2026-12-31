@@ -438,6 +438,97 @@ TEST_F(CpuTest, TaxTransfersAccumulatorToXAndSetsNegative)
     });
 }
 
+TEST_F(CpuTest, TayTransfersAccumulatorToYAndSetsNegative)
+{
+    runOpcodeTestCase({
+        .name = "TAY",
+        .opcode = { 0xA8 },
+        .preCpu = {
+            .a = 0x80,
+            .status = CPU::kUnused | CPU::kZero | CPU::kCarry,
+        },
+        .postCpu = {
+            .a = 0x80,
+            .y = 0x80,
+            .pc = kProgramStart + 1,
+            .status = CPU::kUnused | CPU::kNegative | CPU::kCarry,
+        },
+    });
+}
+
+TEST_F(CpuTest, TsxTransfersStackPointerToXAndSetsZero)
+{
+    runOpcodeTestCase({
+        .name = "TSX",
+        .opcode = { 0xBA },
+        .preCpu = {
+            .x = 0xFF,
+            .sp = 0x00,
+            .status = CPU::kUnused | CPU::kNegative | CPU::kInterruptDisable,
+        },
+        .postCpu = {
+            .x = 0x00,
+            .sp = 0x00,
+            .pc = kProgramStart + 1,
+            .status = CPU::kUnused | CPU::kZero | CPU::kInterruptDisable,
+        },
+    });
+}
+
+TEST_F(CpuTest, TxaTransfersXToAccumulatorAndClearsZeroAndNegative)
+{
+    runOpcodeTestCase({
+        .name = "TXA",
+        .opcode = { 0x8A },
+        .preCpu = {
+            .x = 0x7F,
+            .status = CPU::kUnused | CPU::kZero | CPU::kNegative | CPU::kOverflow,
+        },
+        .postCpu = {
+            .a = 0x7F,
+            .x = 0x7F,
+            .pc = kProgramStart + 1,
+            .status = CPU::kUnused | CPU::kOverflow,
+        },
+    });
+}
+
+TEST_F(CpuTest, TyaTransfersYToAccumulatorAndSetsNegative)
+{
+    runOpcodeTestCase({
+        .name = "TYA",
+        .opcode = { 0x98 },
+        .preCpu = {
+            .y = 0xFF,
+            .status = CPU::kUnused | CPU::kDecimal,
+        },
+        .postCpu = {
+            .a = 0xFF,
+            .y = 0xFF,
+            .pc = kProgramStart + 1,
+            .status = CPU::kUnused | CPU::kNegative | CPU::kDecimal,
+        },
+    });
+}
+
+TEST_F(CpuTest, TransferInstructionsTakeTwoCycles)
+{
+    setResetVector(kProgramStart);
+    writeProgram(kProgramStart, { 0xA8, 0xBA, 0x8A, 0x98, 0x18 }); // TAY, TSX, TXA, TYA, CLC
+    cpu_->reset();
+
+    for (uint16_t offset = 1; offset <= 4; ++offset) {
+        cpu_->step();
+        ASSERT_EQ(cpu_->getRegPC(), kProgramStart + offset);
+
+        cpu_->step();
+        ASSERT_EQ(cpu_->getRegPC(), kProgramStart + offset);
+    }
+
+    cpu_->step();
+    EXPECT_EQ(cpu_->getRegPC(), kProgramStart + 5);
+}
+
 TEST_F(CpuTest, JsrPushesReturnAddressAndUpdatesProgramCounter)
 {
     runOpcodeTestCase({

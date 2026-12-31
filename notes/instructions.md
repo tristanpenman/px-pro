@@ -17,7 +17,3 @@ This list reflects instructions declared in `cpp/src/cpu.h` but not implemented 
 - ROR - Rotate Right
 - RTI - Return from Interrupt
 - SBC - Subtract with Carry
-- TAY - Transfer Accumulator to Y
-- TSX - Transfer Stack Pointer to X
-- TXA - Transfer X to Accumulator
-- TYA - Transfer Y to Accumulator
